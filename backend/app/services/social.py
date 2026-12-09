@@ -146,10 +146,9 @@ async def _get_uk_averages() -> list[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.execute(text("""
             WITH latest AS (
-                SELECT DISTINCT ON (station_id, fuel_type)
-                    station_id, fuel_type, price_pence, price_flagged
-                FROM price_history
-                ORDER BY station_id, fuel_type, recorded_at DESC
+                SELECT station_id, fuel_type, price_pence, price_flagged
+                FROM latest_prices
+                WHERE source_updated_at > NOW() - INTERVAL '60 days'
             )
             SELECT fuel_type, ROUND(AVG(price_pence)::numeric, 1) as avg_price
             FROM latest l
@@ -171,11 +170,10 @@ async def _get_cheapest_uk(fuel: str) -> dict | None:
     async with AsyncSessionLocal() as session:
         result = await session.execute(text("""
             WITH latest AS (
-                SELECT DISTINCT ON (station_id, fuel_type)
-                    station_id, fuel_type, price_pence, price_flagged
-                FROM price_history
+                SELECT station_id, fuel_type, price_pence, price_flagged
+                FROM latest_prices
                 WHERE fuel_type = :fuel
-                ORDER BY station_id, fuel_type, recorded_at DESC
+                  AND source_updated_at > NOW() - INTERVAL '7 days'
             ),
             national_avg AS (
                 SELECT AVG(l.price_pence) as avg_price
@@ -200,7 +198,6 @@ async def _get_cheapest_uk(fuel: str) -> dict | None:
                         AND s.brand ILIKE '%' || b.name || '%'
                   )
               AND (l.price_flagged = FALSE OR l.price_flagged IS NULL)
-              AND l.price_pence >= (national_avg.avg_price - 15)
             ORDER BY l.price_pence ASC
             LIMIT 1
         """), {"fuel": fuel})
@@ -220,11 +217,10 @@ async def _get_cheapest_by_country(fuel: str) -> list[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.execute(text("""
             WITH latest AS (
-                SELECT DISTINCT ON (station_id, fuel_type)
-                    station_id, fuel_type, price_pence, price_flagged
-                FROM price_history
+                SELECT station_id, fuel_type, price_pence, price_flagged
+                FROM latest_prices
                 WHERE fuel_type = :fuel
-                ORDER BY station_id, fuel_type, recorded_at DESC
+                  AND source_updated_at > NOW() - INTERVAL '7 days'
             ),
             national_avg AS (
                 SELECT s.country, AVG(l.price_pence) as avg_price
@@ -412,11 +408,10 @@ async def _get_cheapest_by_county_all(fuel: str) -> list[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.execute(text("""
             WITH latest AS (
-                SELECT DISTINCT ON (station_id, fuel_type)
-                    station_id, fuel_type, price_pence, price_flagged
-                FROM price_history
+                SELECT station_id, fuel_type, price_pence, price_flagged
+                FROM latest_prices
                 WHERE fuel_type = :fuel
-                ORDER BY station_id, fuel_type, recorded_at DESC
+                  AND source_updated_at > NOW() - INTERVAL '7 days'
             ),
             national_avg AS (
                 SELECT s.country, AVG(l.price_pence) as avg_price
