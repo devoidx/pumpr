@@ -14,7 +14,7 @@ export default function LocationPrompt({ onLocation }) {
     setError(null)
     navigator.geolocation.getCurrentPosition(
       pos => {
-        onLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        onLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy })
         setLoading(false)
       },
       () => {

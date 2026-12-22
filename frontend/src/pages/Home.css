@@ -331,3 +331,11 @@
   color: var(--text2);
   font-family: var(--font-mono);
 }
+
+.approx-location-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  font-family: var(--font-body);
+}

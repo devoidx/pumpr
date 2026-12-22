@@ -13,6 +13,7 @@ import PostcodeSearch from '../components/PostcodeSearch'
 import SavedLocations from '../components/SavedLocations'
 import { useAuth } from '../hooks/useAuth'
 import { isOpenNow } from '../utils/openingHours'
+import { isApproximate } from '../utils/location'
 import FuelTrackerModal from '../components/FuelTrackerModal'
 import { useBrandLogos, BRAND_ALIASES } from '../contexts/BrandsContext'
 import ShareButton from '../components/ShareButton'
@@ -365,6 +366,11 @@ export default function Home() {
                 </span>
               )}
             </div>
+            {isApproximate(location) && (
+              <p className="approx-location-note">
+                📍 Your location is approximate, so distances can be out by a mile or more. Enter your postcode above for exact results.
+              </p>
+            )}
           </div>
         </div>
 
@@ -433,9 +439,6 @@ export default function Home() {
               rank={i}
               avgPrice={avgPrice}
               useDriving={useDriving}
-              userLat={location?.lat}
-              userLng={location?.lng}
-
               isSelected={selected?.station_id === s.station_id}
               isHovered={hoveredId === s.station_id}
               onClick={() => { setSelected(s); navigate(`/stations/${s.station_id}?fuel=${fuel}`) }}

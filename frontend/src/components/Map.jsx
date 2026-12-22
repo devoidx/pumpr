@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { FUEL_COLORS } from '../constants/fuels'
 import { SPEED_COLOR } from '../constants/ev'
 import { parseKwhPrice, costPer100Miles } from '../utils/evCost'
+import { isApproximate } from '../utils/location'
 
 delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -85,6 +86,7 @@ export default function Map({ stations = [], chargers = [], center, selectedId, 
   const mapInstanceRef = useRef(null)
   const markersRef = useRef({})
   const selectedIdRef = useRef(null)
+  const locationLayerRef = useRef(null)
 
   useEffect(() => {
     if (mapInstanceRef.current) return
@@ -103,6 +105,26 @@ export default function Map({ stations = [], chargers = [], center, selectedId, 
       updateWhenZooming: false,
       crossOrigin: true,
     }).addTo(map)
+    mapInstanceRef.current = map
+    return () => { map.remove(); mapInstanceRef.current = null }
+  }, [])
+
+  // Show where the search is centred: a shaded area when the position is only approximate
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    if (!map) return
+    locationLayerRef.current?.remove()
+    if (isApproximate(center)) {
+      locationLayerRef.current = L.circle([center.lat, center.lng], {
+        radius: center.accuracy,
+        color: '#4a9eff',
+        weight: 2,
+        opacity: 0.6,
+        fillOpacity: 0.15,
+        interactive: false,
+      }).addTo(map)
+      return
+    }
     const locationMarker = L.divIcon({
       className: '',
       html: `<div style="
@@ -123,10 +145,8 @@ export default function Map({ stations = [], chargers = [], center, selectedId, 
       iconSize: [20, 20],
       iconAnchor: [10, 10],
     })
-    L.marker([center.lat, center.lng], { icon: locationMarker, zIndexOffset: 2000 }).addTo(map)
-    mapInstanceRef.current = map
-    return () => { map.remove(); mapInstanceRef.current = null }
-  }, [])
+    locationLayerRef.current = L.marker([center.lat, center.lng], { icon: locationMarker, zIndexOffset: 2000 }).addTo(map)
+  }, [center])
 
   useEffect(() => {
     const map = mapInstanceRef.current
