@@ -57,6 +57,7 @@ export default function DeleteAccountPage() {
               <h2>What is kept, and for how long</h2>
               <ul>
                 <li><strong>Web server logs</strong>, which include IP addresses and can include locations you searched and registrations you looked up: up to 7 days.</li>
+                <li><strong>A private copy of our database</strong>, used for testing and replaced every night: your data normally goes within 24 hours.</li>
                 <li><strong>Feedback you sent us</strong>, with the name and email you gave: until you ask us to delete it. Mention it in your email and we'll remove it too.</li>
                 <li><strong>Driving distance lookups</strong>, which hold a starting point but nothing that links it to you: up to 48 hours.</li>
                 <li><strong>Anonymous usage statistics</strong>: these aren't linked to your account, so we can't pick yours out.</li>
