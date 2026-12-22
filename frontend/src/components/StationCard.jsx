@@ -6,7 +6,7 @@ import './StationCard.css'
 
 const RANK_LABELS = ['Cheapest', '2nd', '3rd']
 
-export default function StationCard({ station: s, rank, isSelected, isHovered, onClick, onHover, units = 'miles', avgPrice = 0, useDriving = false, userLat = null, userLng = null }) {
+export default function StationCard({ station: s, rank, isSelected, isHovered, onClick, onHover, units = 'miles', avgPrice = 0, useDriving = false }) {
   const color = FUEL_COLORS[s.fuel_type] || 'var(--amber)'
   const brandLogos = useBrandLogos()
   const brandLogo = s.brand ? brandLogos[s.brand.toUpperCase()] : null
@@ -86,7 +86,7 @@ export default function StationCard({ station: s, rank, isSelected, isHovered, o
         </div>
         {s.latitude && s.longitude && (
           <a
-            href={["https://maps.google.com/maps?", userLat && userLng ? "saddr=" + userLat + "," + userLng + "&" : "", "daddr=", s.latitude, ",", s.longitude].join("")}
+            href={`https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}`}
             target="_blank"
             rel="noopener noreferrer"
             className="card-directions-btn"
