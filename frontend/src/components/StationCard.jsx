@@ -6,7 +6,7 @@ import './StationCard.css'
 
 const RANK_LABELS = ['Cheapest', '2nd', '3rd']
 
-export default function StationCard({ station: s, rank, isSelected, isHovered, onClick, onHover, units = 'miles', avgPrice = 0, useDriving = false, isPro = false, userLat = null, userLng = null }) {
+export default function StationCard({ station: s, rank, isSelected, isHovered, onClick, onHover, units = 'miles', avgPrice = 0, useDriving = false, userLat = null, userLng = null }) {
   const color = FUEL_COLORS[s.fuel_type] || 'var(--amber)'
   const brandLogos = useBrandLogos()
   const brandLogo = s.brand ? brandLogos[s.brand.toUpperCase()] : null
@@ -84,7 +84,7 @@ export default function StationCard({ station: s, rank, isSelected, isHovered, o
           {s.price_pence.toFixed(1)}
           <span className="card-price-unit">p</span>
         </div>
-        {isPro && s.latitude && s.longitude && (
+        {s.latitude && s.longitude && (
           <a
             href={["https://maps.google.com/maps?", userLat && userLng ? "saddr=" + userLat + "," + userLng + "&" : "", "daddr=", s.latitude, ",", s.longitude].join("")}
             target="_blank"

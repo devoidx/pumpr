@@ -18,11 +18,6 @@ router = APIRouter(prefix="/locations", tags=["locations"])
 MAX_LOCATIONS = 10
 
 
-def _require_pro(user: User) -> None:
-    if user.role not in ("pro", "admin"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Pro subscription required")
-
-
 # ── Saved locations ───────────────────────────────────────────────────────
 
 @router.get("", response_model=list[LocationOut])
@@ -30,7 +25,6 @@ async def list_locations(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[LocationOut]:
-    _require_pro(current_user)
     result = await db.execute(
         select(UserLocation)
         .where(UserLocation.user_id == current_user.id)
@@ -45,7 +39,6 @@ async def create_location(
     current_user: User = Depends(require_verified),
     db: AsyncSession = Depends(get_db),
 ) -> LocationOut:
-    _require_pro(current_user)
 
     # Enforce max locations
     count_result = await db.execute(
@@ -83,7 +76,6 @@ async def update_location(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> LocationOut:
-    _require_pro(current_user)
     import uuid as _uuid
     result = await db.execute(
         select(UserLocation).where(
@@ -108,9 +100,6 @@ async def delete_location(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    _require_pro = current_user.role in ("pro", "admin")
-    if not _require_pro:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Pro subscription required")
     import uuid as _uuid
     await db.execute(
         delete(UserLocation).where(
@@ -129,7 +118,6 @@ async def list_favourite_chargers(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[FavouriteChargerOut]:
-    _require_pro(current_user)
     result = await db.execute(
         select(UserFavouriteCharger)
         .where(UserFavouriteCharger.user_id == current_user.id)
@@ -144,7 +132,6 @@ async def add_favourite_charger(
     current_user: User = Depends(require_verified),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    _require_pro(current_user)
     existing = await db.execute(
         select(UserFavouriteCharger).where(
             UserFavouriteCharger.user_id == current_user.id,
@@ -164,7 +151,6 @@ async def remove_favourite_charger(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    _require_pro(current_user)
     await db.execute(
         delete(UserFavouriteCharger).where(
             UserFavouriteCharger.user_id == current_user.id,

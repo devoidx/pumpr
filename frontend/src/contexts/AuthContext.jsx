@@ -64,11 +64,11 @@ export function AuthProvider({ children }) {
     if (typeof umami !== 'undefined') umami.track('user-login', { role: userObj.role })
   }
 
-  async function register(email, username, password) {
+  async function register(email) {
     const res = await fetch(`${BASE}/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, username, password }),
+      body: JSON.stringify({ email }),
     })
     if (!res.ok) {
       const e = await res.json().catch(() => ({}))
@@ -98,6 +98,17 @@ export function AuthProvider({ children }) {
     return updated
   }
 
+  async function deleteAccount(password) {
+    const res = await fetch(`${BASE}/me/delete`, {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ password }),
+    })
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || 'Could not delete your account') }
+    if (typeof umami !== 'undefined') umami.track('account-deleted')
+    clearAuth()
+  }
+
   async function requestPasswordReset(email) {
     const res = await fetch(`${BASE}/password-reset`, {
       method: 'POST',
@@ -119,7 +130,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider value={{
       user, accessToken, loading,
       isAuthenticated: !!accessToken,
-      login, register, logout, requestPasswordReset, updateProfile, authFetch,
+      login, register, logout, requestPasswordReset, updateProfile, deleteAccount, authFetch,
     }}>
       {children}
     </AuthContext.Provider>

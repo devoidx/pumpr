@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
-import { useAuth } from '../hooks/useAuth'
 import { getEUNearby, getChargers } from '../api/client'
 import EUMap from '../components/EUMap'
 
@@ -18,14 +17,12 @@ const FUEL_COLORS = { Diesel: '#3498db', E5: '#9b59b6', E10: '#2ecc71' }
 export default function EuropeMapPage() {
   const { country = 'fr' } = useParams()
   const navigate = useNavigate()
-  const { user, loading: authLoading } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
 
   const countryName = COUNTRY_NAMES[country] || country.toUpperCase()
   const center = COUNTRY_CENTERS[country] || COUNTRY_CENTERS.fr
 
   useSEO({
-    title: `${countryName} Fuel Map — Pumpr Pro`,
+    title: `${countryName} Fuel Map`,
     description: `Interactive fuel price map for ${countryName}. Find the cheapest petrol and diesel near you.`,
     path: `/europe/map/${country}`,
     noindex: true, // map is a tool, not a content page — don't index
@@ -59,16 +56,6 @@ export default function EuropeMapPage() {
   const [eurToGbp, setEurToGbp] = useState(null)
   const [chargers, setChargers] = useState([])
   const [showEV, setShowEV] = useState(false)
-
-  // Redirect non-Pro users — wait for auth resolution before judging isPro,
-  // since `user` is `null` (not `undefined`) both while loading and when
-  // genuinely logged out. Checking `user !== undefined` fired this redirect
-  // on every direct/fresh page load regardless of actual Pro status.
-  useEffect(() => {
-    if (!authLoading && !isPro) {
-      navigate('/pro')
-    }
-  }, [authLoading, isPro, navigate])
 
   const fetchChargers = useCallback(async () => {
     if (!location?.lat || !showEV) { setChargers([]); return }
@@ -123,9 +110,6 @@ export default function EuropeMapPage() {
       setSearching(false)
     }
   }
-
-  if (authLoading) return null // auth still resolving
-  if (!isPro) return null // redirecting
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>

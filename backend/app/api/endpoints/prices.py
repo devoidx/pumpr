@@ -217,8 +217,8 @@ async def get_cheapest(
 
     output.sort(key=lambda x: (x["price_pence"], x["distance_km"] if x["distance_km"] is not None else 9999))
 
-    # Add driving distances for Pro users who have enabled it
-    if current_user and current_user.role in ("pro", "admin") and getattr(current_user, "use_driving_distance", False) and lat and lng:
+    # Add driving distances for signed-in users who have enabled it
+    if current_user and current_user.is_verified and getattr(current_user, "use_driving_distance", False) and lat and lng:
         top10 = output[:10]
         driving = await get_driving_distances(lat, lng, top10, db)
         for s in output[:10]:

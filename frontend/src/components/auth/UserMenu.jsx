@@ -34,7 +34,7 @@ function UserMenu() {
   }, [])
 
   useEffect(() => {
-    if (user && (user.role === 'pro' || user.role === 'admin')) {
+    if (user) {
       const key = 'pumpr_onboarded_' + user.email
       if (!localStorage.getItem(key)) {
         localStorage.setItem(key, '1')
@@ -45,7 +45,6 @@ function UserMenu() {
 
   if (!user) return null
   const initial = (user.username?.[0] ?? user.email[0]).toUpperCase()
-  const isPro = user.role === 'pro' || user.role === 'admin' 
 
   function go(path) {
     setOpen(false)
@@ -56,8 +55,7 @@ function UserMenu() {
   return (
     <div className="user-menu" ref={triggerRef}>
       <button className="user-menu-trigger" onClick={() => setOpen(o => !o)}>
-        <span className="avatar">{initial}</span>{user.username}
-        {isPro && <span style={{fontSize:"9px",fontWeight:700,letterSpacing:"0.06em",background:"var(--amber)",color:"#000",borderRadius:"3px",padding:"1px 4px",marginLeft:"2px"}}>PRO</span>}
+        <span className="avatar">{initial}</span>{user.username || user.email.split('@')[0]}
       </button>
       {open && (
         <Portal>
@@ -68,9 +66,9 @@ function UserMenu() {
             <div className="user-menu-info">
               <div className="um-username">{user.username}</div>
               <div className="um-email">{user.email}</div>
-              <span className="um-badge">{user.role}</span>
+              {user.role === 'admin' && <span className="um-badge">admin</span>}
             </div>
-            {isPro && <button className="user-menu-item" style={{color:"var(--amber)",borderBottom:"1px solid var(--border)",marginBottom:"4px",paddingBottom:"8px"}} onClick={() => { setOpen(false); setShowOnboarding(true) }}>⚡ Pro features</button>}
+            <button className="user-menu-item" style={{color:"var(--amber)",borderBottom:"1px solid var(--border)",marginBottom:"4px",paddingBottom:"8px"}} onClick={() => { setOpen(false); setShowOnboarding(true) }}>✨ What you can do</button>
             <button className="user-menu-item" onClick={() => { setOpen(false); setShowPlaces(true) }}>📍 My Places</button>
             <button className="user-menu-item" onClick={() => { setOpen(false); setShowVehicles(true) }}>🚗 My Vehicles</button>
             <button className="user-menu-item" onClick={() => { setOpen(false); setShowProfile(true) }}>👤 My Profile</button>
@@ -96,11 +94,16 @@ export default function NavAuthSection() {
   const { isAuthenticated, loading } = useAuth()
   const [modal, setModal] = useState(null)
 
-  // Listen for Pro page open event
+  // Other pages open these windows through utils/authModal.js
   useEffect(() => {
-    function handler() { setModal('login') }
-    window.addEventListener('pumpr:open-login', handler)
-    return () => window.removeEventListener('pumpr:open-login', handler)
+    const showLogin = () => setModal('login')
+    const showRegister = () => setModal('register')
+    window.addEventListener('pumpr:open-login', showLogin)
+    window.addEventListener('pumpr:open-register', showRegister)
+    return () => {
+      window.removeEventListener('pumpr:open-login', showLogin)
+      window.removeEventListener('pumpr:open-register', showRegister)
+    }
   }, [])
 
   if (loading) return null
@@ -109,8 +112,9 @@ export default function NavAuthSection() {
   return (
     <>
       <button className="nav-btn-ghost" onClick={() => setModal('login')}>Sign in</button>
-      <button className="nav-btn-filled" onClick={() => { if (typeof umami !== 'undefined') umami.track('go-pro-clicked'); window.dispatchEvent(new CustomEvent('pumpr:navigate', { detail: { path: '/pro' } })) }}>Go Pro</button>
+      <button className="nav-btn-filled" onClick={() => setModal('register')}>Sign up free</button>
       {modal === 'login'    && <Portal><LoginModal    onClose={() => setModal(null)} onSwitchToRegister={() => setModal('register')} /></Portal>}
+      {modal === 'register' && <Portal><RegisterModal onClose={() => setModal(null)} onSwitchToLogin={() => setModal('login')} /></Portal>}
     </>
   )
 }

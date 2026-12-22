@@ -1,16 +1,16 @@
-from __future__ import annotations
-
 import logging
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
+from slowapi.util import get_remote_address
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, require_verified
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.db.session import get_db
 from app.models.user import User
 from app.models.vehicle import UserVehicle
@@ -73,10 +73,17 @@ def _vehicle_out(v: UserVehicle) -> dict:
     }
 
 
+def _lookup_rate_key(request: Request) -> str:
+    """Limit DVLA lookups per signed-in session: behind nginx every request shares one IP."""
+    return request.headers.get("authorization") or get_remote_address(request)
+
+
 @router.get("/lookup/{registration}")
+@limiter.limit("10/minute", key_func=_lookup_rate_key)
 async def lookup_vehicle(
+    request: Request,
     registration: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified),
 ) -> dict:
     """Look up vehicle details from DVLA VES API."""
     reg = registration.upper().replace(" ", "")
@@ -129,8 +136,6 @@ async def list_vehicles(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[dict]:
-    if current_user.role not in ("pro", "admin"):
-        raise HTTPException(status_code=403, detail="Pro subscription required")
     result = await db.execute(
         select(UserVehicle)
         .where(UserVehicle.user_id == current_user.id)
@@ -142,12 +147,9 @@ async def list_vehicles(
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def add_vehicle(
     body: VehicleCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if current_user.role not in ("pro", "admin"):
-        raise HTTPException(status_code=403, detail="Pro subscription required")
-
     count = await db.execute(
         select(UserVehicle).where(UserVehicle.user_id == current_user.id)
     )
@@ -238,8 +240,6 @@ async def get_active_vehicle(
     db: AsyncSession = Depends(get_db),
 ) -> dict | None:
     """Return the user's currently active vehicle, or null if none."""
-    if current_user.role not in ("pro", "admin"):
-        return None
     result = await db.execute(
         select(UserVehicle).where(
             UserVehicle.user_id == current_user.id,

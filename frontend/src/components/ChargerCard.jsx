@@ -4,20 +4,19 @@ import { useAuth } from '../hooks/useAuth'
 import './ChargerCard.css'
 
 export default function ChargerCard({ charger: c, isSelected, isHovered, onClick, onHover }) {
-  const { user, authFetch } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
+  const { isAuthenticated, authFetch } = useAuth()
   const [starred, setStarred] = useState(false)
   const [starLoading, setStarLoading] = useState(false)
 
   useEffect(() => {
-    if (!isPro || !authFetch) return
+    if (!isAuthenticated || !authFetch) return
     authFetch('/api/v1/locations/chargers/favourites')
       .then(r => r.json())
       .then(data => {
         if (Array.isArray(data)) setStarred(data.some(f => f.charger_id === String(c.id)))
       })
       .catch(() => {})
-  }, [c.id, isPro, authFetch])
+  }, [c.id, isAuthenticated, authFetch])
 
   async function toggleStar(e) {
     e.stopPropagation()
@@ -52,7 +51,7 @@ export default function ChargerCard({ charger: c, isSelected, isHovered, onClick
       onMouseEnter={() => onHover(c.id)}
       onMouseLeave={() => onHover(null)}
     >
-      {isPro && (
+      {isAuthenticated && (
         <button
           className={`cc-star ${starred ? 'cc-star-on' : ''}`}
           onClick={toggleStar}

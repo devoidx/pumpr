@@ -80,7 +80,7 @@ function createEvMarker(color, selected = false, kw = null, points = null) {
   })
 }
 
-export default function Map({ stations = [], chargers = [], center, selectedId, hoveredId, fuel, mode = 'fuel', onSelect, onHover, minPrice, maxPrice, units = 'miles', useDriving = false, isPro = false, avgPrice = 0, activeVehicle = null, vehicleFuelMatch = true, economyUnits = 'mpg', brandLogos = {} }) {
+export default function Map({ stations = [], chargers = [], center, selectedId, hoveredId, fuel, mode = 'fuel', onSelect, onHover, minPrice, maxPrice, units = 'miles', useDriving = false, hasAccount = false, avgPrice = 0, activeVehicle = null, vehicleFuelMatch = true, economyUnits = 'mpg', brandLogos = {} }) {
   const mapRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const markersRef = useRef({})
@@ -199,9 +199,9 @@ export default function Map({ stations = [], chargers = [], center, selectedId, 
             }
           }
 
-          // Pro savings block
+          // Savings block, based on the signed-in user's active vehicle
           let savingsBlock = ''
-          if (isPro && vehicleFuelMatch) {
+          if (hasAccount && vehicleFuelMatch) {
             const fillLitres = activeVehicle?.tank_litres ? activeVehicle.tank_litres - 5 : 50
             const fillCost = (fillLitres * pricePerLitre).toFixed(2)
             const rawMpg = activeVehicle?.mpg || null
@@ -282,7 +282,7 @@ export default function Map({ stations = [], chargers = [], center, selectedId, 
               ${priceChangeLine}
               ${stalenessLine}
               ${savingsBlock}
-              ${isPro ? `<div style="margin-top:8px;border-top:1px solid #2d2d2d;padding-top:8px;">
+              ${hasAccount ? `<div style="margin-top:8px;border-top:1px solid #2d2d2d;padding-top:8px;">
                 <button onclick="window.dispatchEvent(new CustomEvent('pumpr:log-fillup', {detail:{id:'${s.station_id}',name:'${s.station_name.replace(/'/g,"\'")}'}}))"
                   style="width:100%;padding:6px;background:rgba(245,166,35,0.15);border:1px solid #f5a623;color:#f5a623;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">
                   ⛽ Log fill-up here

@@ -1,7 +1,7 @@
 import './Privacy.css'
 import { useSEO } from '../hooks/useSEO'
 
-const LAST_UPDATED = '28 May 2026'
+const LAST_UPDATED = '22 December 2026'
 
 export default function Privacy() {
   useSEO({ title: 'Privacy Policy', description: 'Pumpr privacy policy — how we collect, use, and protect your data.', path: '/privacy' })
@@ -33,18 +33,13 @@ export default function Privacy() {
             or shared with any third party.
           </p>
 
-          <h3>Account data (Pro subscribers)</h3>
+          <h3>Account data (only if you create an account)</h3>
           <p>
-            If you subscribe to Pumpr Pro, we collect your email address to create your account.
+            You can check prices and use the maps without an account. If you create a free one, we collect your email address.
             You may optionally set a display name. We store your preferences (fuel type, economy units,
             driving distance mode) and any data you choose to add: saved places, vehicles, price alerts,
             and fuel fill-up logs.
           </p>
-          <p>
-            Account creation is handled via Stripe payment processing. We do not store payment card details —
-            these are handled entirely by Stripe. See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe's privacy policy</a>.
-          </p>
-
           <h3>Analytics</h3>
           <p>
             We use self-hosted Umami analytics to understand how people use Pumpr. Umami is privacy-focused
@@ -90,21 +85,20 @@ export default function Privacy() {
           <h2>Third-party services</h2>
           <ul>
             <li><strong>GOV.UK Fuel Finder</strong> — fuel price data fetched by our servers. We do not send your location to GOV.UK.</li>
-            <li><strong>Stripe</strong> — payment processing for Pro subscriptions. See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe's privacy policy</a>.</li>
+            <li><strong>Ko-fi</strong> — if you follow a Support Pumpr link, Ko-fi handles any payment under its own privacy policy.</li>
             <li><strong>Resend</strong> — transactional email delivery.</li>
             <li><strong>postcodes.io</strong> — postcode to coordinate lookup for search.</li>
             <li><strong>MaxMind GeoLite2</strong> — IP-based country/city detection for analytics (self-hosted, no data sent to MaxMind).</li>
             <li><strong>DVLA VES API</strong> — vehicle lookup by registration plate for the My Vehicles feature.</li>
-            <li><strong>OSRM / OpenStreetMap</strong> — driving distance calculations for Pro users.</li>
+            <li><strong>OSRM / OpenStreetMap</strong> — driving distance calculations, if you turn them on in your profile.</li>
           </ul>
         </div>
 
         <div className="privacy-section">
           <h2>Data retention</h2>
           <p>
-            Account data is retained while your account is active. If you cancel your subscription and your
-            account is deleted, your personal data is removed within 30 days. Fuel fill-up logs, saved places,
-            and vehicles are deleted immediately when you remove them or when your account is closed.
+            Account data is retained while your account is active. You can <a href="/delete-account" style={{ color: 'var(--amber)' }}>delete your account</a> at any time,
+            which immediately removes your email address, alerts, fuel fill-up logs, saved places and vehicles.
           </p>
           <p>
             Price history data is anonymised (not linked to any user) and retained for up to 90 days.

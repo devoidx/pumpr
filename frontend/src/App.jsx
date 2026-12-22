@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import BlogPage from './pages/BlogPage'
 import BlogPostPage from './pages/BlogPostPage'
 import Navbar from './components/Navbar'
@@ -17,7 +17,6 @@ import FuelFinder from './pages/FuelFinder'
 import Privacy from './pages/Privacy'
 import VerifyEmailPage from './components/auth/VerifyEmailPage'
 import ResetPasswordPage from './components/auth/ResetPasswordPage'
-import ProPage from './pages/ProPage'
 import SetupPasswordPage from './pages/SetupPasswordPage'
 import MyVehiclesPage from './pages/MyVehiclesPage'
 import UnverifiedBanner from './components/auth/UnverifiedBanner'
@@ -30,7 +29,8 @@ import EUCheapFuelPage from './pages/EUCheapFuelPage'
 import EuropePage from './pages/EuropePage'
 import EuropeMapPage from './pages/EuropeMapPage'
 import IntelligencePage from './pages/IntelligencePage'
-import ProSuccessPage from './pages/ProSuccessPage'
+import DeleteAccountPage from './pages/DeleteAccountPage'
+import SupportLink from './components/SupportLink'
 
 export default function App() {
   const navigate = useNavigate()
@@ -61,10 +61,11 @@ export default function App() {
           <Route path="/admin/brand-stats" element={<AdminBrandStats />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/pro" element={<ProPage />} />
+          <Route path="/pro" element={<Navigate to="/" replace />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/my-places" element={<MyPlacesPage />} />
-          <Route path="/pro/success" element={<ProSuccessPage />} />
+          <Route path="/pro/success" element={<Navigate to="/" replace />} />
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route path="/setup-password" element={<SetupPasswordPage />} />
           <Route path="/my-vehicles" element={<MyVehiclesPage />} />
           <Route path="/my-alerts" element={<MyAlertsPage />} />
@@ -101,7 +102,7 @@ export default function App() {
               ))}
             </div>
             <div style={{color:'var(--text3)'}}>
-              © {new Date().getFullYear()} Pumpr · <a href="/about" style={{color:'var(--text3)'}}>About</a> · <a href="/fuel-finder" style={{color:'var(--text3)'}}>Fuel Finder</a> · <a href="/privacy" style={{color:'var(--text3)'}}>Privacy</a> · <a href="/blog" style={{color:'var(--text3)'}}>Insights</a> · <a href="/feedback" style={{color:'var(--text3)'}}>Feedback</a>
+              © {new Date().getFullYear()} Pumpr · <a href="/about" style={{color:'var(--text3)'}}>About</a> · <a href="/fuel-finder" style={{color:'var(--text3)'}}>Fuel Finder</a> · <a href="/privacy" style={{color:'var(--text3)'}}>Privacy</a> · <a href="/blog" style={{color:'var(--text3)'}}>Insights</a> · <a href="/feedback" style={{color:'var(--text3)'}}>Feedback</a> <SupportLink placement="footer" className="support-footer-link" />
             </div>
           </div>
         </footer>}

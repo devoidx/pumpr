@@ -18,19 +18,17 @@ function ModalOverlay({ children, onClose }) {
 }
 
 export default function MyAlertsModal({ onClose }) {
-  const { user, accessToken } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
+  const { accessToken } = useAuth()
   const [alerts, setAlerts] = useState([])
   const [loading, setLoading] = useState(true)
   const headers = { Authorization: 'Bearer ' + accessToken }
 
   useEffect(() => {
-    if (!isPro) { setLoading(false); return }
     fetch('/api/v1/alerts/', { headers })
       .then(r => r.ok ? r.json() : [])
       .then(data => { setAlerts(data); setLoading(false) })
       .catch(() => setLoading(false))
-  }, [isPro])
+  }, [accessToken])
 
   const handleToggle = async (id) => {
     const r = await fetch('/api/v1/alerts/' + id + '/toggle', { method: 'PATCH', headers })
@@ -48,17 +46,12 @@ export default function MyAlertsModal({ onClose }) {
       <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 20px', borderBottom:'1px solid var(--border)', flexShrink:0}}>
         <div>
           <h2 style={{color:'var(--text)', fontSize:'18px', margin:0}}>Price Alerts</h2>
-          <p style={{color:'var(--text3)', fontSize:'12px', margin:'2px 0 0', fontFamily:'var(--font-mono)'}}>Pro feature · alerts fire once per 24 hours</p>
+          <p style={{color:'var(--text3)', fontSize:'12px', margin:'2px 0 0', fontFamily:'var(--font-mono)'}}>Alerts fire once per 24 hours</p>
         </div>
         <button onClick={onClose} style={{background:'none', border:'none', color:'var(--text2)', fontSize:'20px', cursor:'pointer'}}>X</button>
       </div>
       <div style={{flex:1, overflowY:'auto', padding:'20px'}}>
-        {!isPro ? (
-          <div style={{textAlign:'center', padding:'32px 0'}}>
-            <p style={{color:'var(--text2)', marginBottom:'16px'}}>Price alerts are a Pro feature.</p>
-            <a href="/pro" style={{background:'var(--amber)', color:'#000', fontWeight:700, padding:'10px 24px', borderRadius:'8px', textDecoration:'none'}}>Go Pro</a>
-          </div>
-        ) : loading ? (
+        {loading ? (
           <p style={{color:'var(--text3)'}}>Loading...</p>
         ) : alerts.length === 0 ? (
           <div style={{textAlign:'center', padding:'32px 0', color:'var(--text3)', fontSize:'14px'}}>

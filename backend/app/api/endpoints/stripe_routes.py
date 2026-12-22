@@ -29,7 +29,15 @@ class CheckoutRequest(BaseModel):
     price_id: str
 
 
-@router.post("/create-checkout-session")
+def require_checkout_enabled() -> None:
+    if not settings.stripe_checkout_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Pumpr Pro is no longer sold. All features are free.",
+        )
+
+
+@router.post("/create-checkout-session", dependencies=[Depends(require_checkout_enabled)])
 async def create_checkout_session(
     body: CheckoutRequest,
     current_user: User = Depends(get_current_user),
@@ -66,7 +74,7 @@ async def create_checkout_session(
     return {"checkout_url": session.url}
 
 
-@router.post("/create-checkout-session-public")
+@router.post("/create-checkout-session-public", dependencies=[Depends(require_checkout_enabled)])
 async def create_checkout_session_public(
     body: CheckoutRequest,
     db: AsyncSession = Depends(get_db),

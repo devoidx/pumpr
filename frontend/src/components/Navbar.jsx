@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import PumpIcon from './icons/PumpIcon'
 import NavAuthSection from './auth/UserMenu'
 import FeedHealthIndicator from './FeedHealthIndicator'
+import SupportLink from './SupportLink'
 import './Navbar.css'
 
 export default function Navbar() {
@@ -27,6 +28,10 @@ export default function Navbar() {
         <Link to="/europe" className={`navbar-link ${loc.pathname.startsWith('/europe') || loc.pathname.startsWith('/cheap-fuel/europe') ? 'active' : ''}`}>Europe</Link>
         <Link to="/about" className={`navbar-link ${loc.pathname === '/about' ? 'active' : ''}`}>About</Link>
       </div>
+
+      <SupportLink placement="navbar" className="support-btn navbar-support">
+        ☕ Support<span className="navbar-support-name"> Pumpr</span>
+      </SupportLink>
 
       <button
         onClick={toggleTheme}

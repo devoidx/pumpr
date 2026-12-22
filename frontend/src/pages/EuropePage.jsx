@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import 'flag-icons/css/flag-icons.min.css'
 import { useSEO } from '../hooks/useSEO'
-import { useAuth } from '../hooks/useAuth'
 
 const FRANCE_CITIES = [
   { slug: 'calais',           name: 'Calais' },
@@ -69,8 +68,6 @@ const GERMANY_CITIES = [
 
 export default function EuropePage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
 
   useSEO({
     title: 'European Fuel Prices for UK Travellers — Pumpr',
@@ -131,50 +128,19 @@ export default function EuropePage() {
           ))}
         </div>
 
-        {/* Pro map teaser */}
-        {isPro ? (
-          <button
-            onClick={() => navigate('/europe/map/fr')}
-            style={{
-              width: '100%', padding: '16px',
-              background: 'rgba(245,166,35,0.1)',
-              border: '1px solid var(--amber)',
-              borderRadius: '12px', cursor: 'pointer',
-              color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
-            }}
-          >
-            🗺 Open France fuel map →
-          </button>
-        ) : (
-          <div style={{
-            padding: '20px 24px',
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '12px',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            gap: '16px', flexWrap: 'wrap',
-          }}>
-            <div>
-              <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>
-                🗺 Interactive fuel map — Pumpr Pro
-              </div>
-              <div style={{ color: 'var(--text2)', fontSize: '13px' }}>
-                See all French stations on a live map. Search anywhere in France, not just these cities.
-              </div>
-            </div>
-            <button
-              onClick={() => navigate('/pro')}
-              style={{
-                padding: '10px 20px', background: 'var(--amber)',
-                color: '#000', fontWeight: 700, fontSize: '13px',
-                borderRadius: '8px', border: 'none', cursor: 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              Upgrade to Pro →
-            </button>
-          </div>
-        )}
+        {/* France map */}
+        <button
+          onClick={() => navigate('/europe/map/fr')}
+          style={{
+            width: '100%', padding: '16px',
+            background: 'rgba(245,166,35,0.1)',
+            border: '1px solid var(--amber)',
+            borderRadius: '12px', cursor: 'pointer',
+            color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
+          }}
+        >
+          🗺 Open France fuel map →
+        </button>
       </div>
       {/* Spain section */}
       <div style={{ marginBottom: '40px' }}>
@@ -197,26 +163,14 @@ export default function EuropePage() {
         </div>
       </div>
 
-      {/* Spain Pro map teaser */}
+      {/* Spain map */}
       <div style={{ marginBottom: '40px' }}>
-        {isPro ? (
-          <button
-            onClick={() => navigate('/europe/map/es')}
-            style={{ width: '100%', padding: '16px', background: 'rgba(245,166,35,0.1)', border: '1px solid var(--amber)', borderRadius: '12px', cursor: 'pointer', color: 'var(--amber)', fontWeight: 700, fontSize: '14px' }}
-          >
-            🗺 Open Spain fuel map →
-          </button>
-        ) : (
-          <div style={{ padding: '20px 24px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>🗺 Interactive fuel map — Pumpr Pro</div>
-              <div style={{ color: 'var(--text2)', fontSize: '13px' }}>See all Spanish stations on a live map. Search anywhere in Spain.</div>
-            </div>
-            <button onClick={() => navigate('/pro')} style={{ padding: '10px 20px', background: 'var(--amber)', color: '#000', fontWeight: 700, fontSize: '13px', borderRadius: '8px', border: 'none', cursor: 'pointer', flexShrink: 0 }}>
-              Upgrade to Pro →
-            </button>
-          </div>
-        )}
+        <button
+          onClick={() => navigate('/europe/map/es')}
+          style={{ width: '100%', padding: '16px', background: 'rgba(245,166,35,0.1)', border: '1px solid var(--amber)', borderRadius: '12px', cursor: 'pointer', color: 'var(--amber)', fontWeight: 700, fontSize: '14px' }}
+        >
+          🗺 Open Spain fuel map →
+        </button>
       </div>
 
       {/* Italy section */}
@@ -240,51 +194,20 @@ export default function EuropePage() {
         </div>
       </div>
 
-      {/* Italy Pro map teaser */}
+      {/* Italy map */}
       <div style={{ marginBottom: '40px' }}>
-        {isPro ? (
-          <button
-            onClick={() => navigate('/europe/map/it')}
-            style={{
-              width: '100%', padding: '16px',
-              background: 'rgba(245,166,35,0.1)',
-              border: '1px solid var(--amber)',
-              borderRadius: '12px', cursor: 'pointer',
-              color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
-            }}
-          >
-            🗺 Open Italy fuel map →
-          </button>
-        ) : (
-          <div style={{
-            padding: '20px 24px',
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '12px',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            gap: '16px', flexWrap: 'wrap',
-          }}>
-            <div>
-              <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>
-                🗺 Interactive fuel map — Pumpr Pro
-              </div>
-              <div style={{ color: 'var(--text2)', fontSize: '13px' }}>
-                See all Italian stations on a live map. Search anywhere in Italy.
-              </div>
-            </div>
-            <button
-              onClick={() => navigate('/pro')}
-              style={{
-                padding: '10px 20px', background: 'var(--amber)',
-                color: '#000', fontWeight: 700, fontSize: '13px',
-                borderRadius: '8px', border: 'none', cursor: 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              Upgrade to Pro →
-            </button>
-          </div>
-        )}
+        <button
+          onClick={() => navigate('/europe/map/it')}
+          style={{
+            width: '100%', padding: '16px',
+            background: 'rgba(245,166,35,0.1)',
+            border: '1px solid var(--amber)',
+            borderRadius: '12px', cursor: 'pointer',
+            color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
+          }}
+        >
+          🗺 Open Italy fuel map →
+        </button>
       </div>
 
       {/* Germany section */}
@@ -308,51 +231,20 @@ export default function EuropePage() {
         </div>
       </div>
 
-      {/* Germany Pro map teaser */}
+      {/* Germany map */}
       <div style={{ marginBottom: '40px' }}>
-        {isPro ? (
-          <button
-            onClick={() => navigate('/europe/map/de')}
-            style={{
-              width: '100%', padding: '16px',
-              background: 'rgba(245,166,35,0.1)',
-              border: '1px solid var(--amber)',
-              borderRadius: '12px', cursor: 'pointer',
-              color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
-            }}
-          >
-            🗺 Open Germany fuel map →
-          </button>
-        ) : (
-          <div style={{
-            padding: '20px 24px',
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '12px',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            gap: '16px', flexWrap: 'wrap',
-          }}>
-            <div>
-              <div style={{ color: 'var(--text)', fontWeight: 700, fontSize: '14px', marginBottom: '4px' }}>
-                🗺 Interactive fuel map — Pumpr Pro
-              </div>
-              <div style={{ color: 'var(--text2)', fontSize: '13px' }}>
-                See all German stations on a live map. Search anywhere in Germany.
-              </div>
-            </div>
-            <button
-              onClick={() => navigate('/pro')}
-              style={{
-                padding: '10px 20px', background: 'var(--amber)',
-                color: '#000', fontWeight: 700, fontSize: '13px',
-                borderRadius: '8px', border: 'none', cursor: 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              Upgrade to Pro →
-            </button>
-          </div>
-        )}
+        <button
+          onClick={() => navigate('/europe/map/de')}
+          style={{
+            width: '100%', padding: '16px',
+            background: 'rgba(245,166,35,0.1)',
+            border: '1px solid var(--amber)',
+            borderRadius: '12px', cursor: 'pointer',
+            color: 'var(--amber)', fontWeight: 700, fontSize: '14px',
+          }}
+        >
+          🗺 Open Germany fuel map →
+        </button>
       </div>
 
       {/* Data note */}

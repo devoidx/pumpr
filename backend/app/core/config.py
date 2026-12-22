@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     stripe_price_monthly: str = ""
     stripe_price_annual: str = ""
+    # Pro was withdrawn in Dec 2026. The billing code is dormant; checkout stays off unless this is set.
+    stripe_checkout_enabled: bool = False
 
     class Config:
         env_file = ".env"

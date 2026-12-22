@@ -1,10 +1,10 @@
-from __future__ import annotations
-
 import logging
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user
@@ -17,36 +17,92 @@ from app.auth.jwt import (
 )
 from app.auth.password import hash_password, verify_password
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.db.session import get_db
 from app.models.user import RefreshToken, User, UserToken
 from app.schemas.user import (
+    DeleteAccount,
     PasswordResetConfirm,
     PasswordResetRequest,
+    SetupPassword,
     TokenResponse,
     UserCreate,
     UserLogin,
     UserOut,
     UserUpdate,
 )
-from app.services.email import send_password_reset_email, send_verification_email
+from app.services.email import (
+    send_account_exists_email,
+    send_password_reset_email,
+    send_verification_email,
+    send_welcome_setup_email,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", status_code=status.HTTP_410_GONE)
-async def register(body: UserCreate) -> dict:
-    raise HTTPException(
-        status_code=status.HTTP_410_GONE,
-        detail="Direct registration is not available. Please subscribe via pumpr.co.uk/pro to create an account.",
+REGISTER_RESEND_COOLDOWN = timedelta(minutes=5)
+
+
+async def _find_user_by_email(db: AsyncSession, email: str) -> User | None:
+    result = await db.execute(
+        select(User).where(func.lower(User.email) == email.lower()).order_by(User.created_at)
     )
+    return result.scalars().first()
+
+
+@router.post("/register", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("20/minute")
+async def register(request: Request, body: UserCreate, db: AsyncSession = Depends(get_db)) -> dict:
+    """Create a free account and email a link to set its password.
+
+    Nobody can sign in until that link is opened, so an account always belongs to
+    whoever controls the inbox. The response never reveals whether the address exists.
+    """
+    email = body.email.lower()
+    reply = {"message": "Check your email for a link to finish creating your account."}
+    now = datetime.now(timezone.utc)
+
+    user = await _find_user_by_email(db, email)
+    if user is not None and user.is_verified:
+        if user.is_active:
+            await send_account_exists_email(user.email)
+        return reply
+
+    if user is None:
+        user = User(email=email, password_hash=hash_password(secrets.token_urlsafe(32)))
+        db.add(user)
+        try:
+            await db.flush()
+        except IntegrityError:  # the same address signed up at the same moment
+            await db.rollback()
+            return reply
+    else:
+        last_sent = await db.scalar(
+            select(func.max(UserToken.created_at)).where(
+                UserToken.user_id == user.id, UserToken.purpose == "setup_password"
+            )
+        )
+        if last_sent and now - last_sent < REGISTER_RESEND_COOLDOWN:
+            return reply
+
+    raw_token = generate_link_token()
+    db.add(UserToken(
+        user_id=user.id,
+        token_hash=hash_token(raw_token),
+        purpose="setup_password",
+        expires_at=now + timedelta(hours=24),
+    ))
+    await db.commit()
+    await send_welcome_setup_email(user.email, raw_token)
+    return reply
 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(body: UserLogin, response: Response, db: AsyncSession = Depends(get_db)) -> TokenResponse:
-    result = await db.execute(select(User).where(User.email == body.email))
-    user: User | None = result.scalar_one_or_none()
+    user = await _find_user_by_email(db, body.email)
 
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
@@ -125,13 +181,12 @@ async def refresh(
 
 @router.post("/setup-password")
 async def setup_password(
-    token: str,
-    password: str,
+    body: SetupPassword,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Complete account setup by setting password. Used after Stripe payment."""
-    token_hash = hash_token(token)
+    """Finish sign-up. The link came by email, so using it also verifies the address."""
+    token_hash = hash_token(body.token)
     result = await db.execute(
         select(UserToken).where(
             UserToken.token_hash == token_hash,
@@ -149,8 +204,18 @@ async def setup_password(
     if not user:
         raise HTTPException(status_code=400, detail="User not found")
 
-    user.password_hash = hash_password(password)
-    stored.used_at = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    user.password_hash = hash_password(body.password)
+    user.is_verified = True
+    await db.execute(
+        update(UserToken)
+        .where(
+            UserToken.user_id == user.id,
+            UserToken.purpose == "setup_password",
+            UserToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
     await db.commit()
 
     # Auto login — issue tokens
@@ -242,6 +307,29 @@ async def update_me(
     return UserOut.model_validate(current_user)
 
 
+@router.post("/me/delete")
+@limiter.limit("20/minute")
+async def delete_me(
+    request: Request,
+    body: DeleteAccount,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Permanently delete the account. Alerts, vehicles, fill-ups and places go with it (FK cascade)."""
+    if not verify_password(body.password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Password is incorrect")
+    if current_user.subscription_id and current_user.subscription_status != "inactive":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cancel your subscription first, or email hello@pumpr.co.uk",
+        )
+    await db.execute(delete(User).where(User.id == current_user.id))
+    await db.commit()
+    response.delete_cookie("refresh_token", path="/")
+    return {"message": "Account deleted"}
+
+
 @router.post("/logout")
 async def logout(request: Request, response: Response, db: AsyncSession = Depends(get_db)) -> dict:
     raw_token = request.cookies.get("refresh_token")
@@ -258,8 +346,7 @@ async def logout(request: Request, response: Response, db: AsyncSession = Depend
 
 @router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED)
 async def request_password_reset(body: PasswordResetRequest, db: AsyncSession = Depends(get_db)) -> dict:
-    result = await db.execute(select(User).where(User.email == body.email))
-    user: User | None = result.scalar_one_or_none()
+    user = await _find_user_by_email(db, body.email)
     if user and user.is_active:
         raw_token = generate_link_token()
         db.add(UserToken(
@@ -269,7 +356,7 @@ async def request_password_reset(body: PasswordResetRequest, db: AsyncSession = 
             expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
         ))
         await db.commit()
-        await send_password_reset_email(body.email, raw_token)
+        await send_password_reset_email(user.email, raw_token)
     return {"message": "If that email is registered you will receive a reset link shortly."}
 
 
@@ -290,6 +377,6 @@ async def confirm_password_reset(body: PasswordResetConfirm, db: AsyncSession = 
 
     user_token.used_at = datetime.now(timezone.utc)
     await db.execute(update(RefreshToken).where(RefreshToken.user_id == user_token.user_id).values(revoked=True))
-    await db.execute(update(User).where(User.id == user_token.user_id).values(password_hash=hash_password(body.new_password)))
+    await db.execute(update(User).where(User.id == user_token.user_id).values(password_hash=hash_password(body.new_password), is_verified=True))
     await db.commit()
     return {"message": "Password updated. Please log in with your new password."}

@@ -9,9 +9,8 @@ const TYPE_LABEL = { home: 'Home',  work: 'Work',  custom: 'Custom' }
 
 export default function MyPlacesPage() {
   useSEO({ noindex: true, path: '/my-places' })
-  const { user, isAuthenticated, loading: authLoading, authFetch } = useAuth()
+  const { isAuthenticated, loading: authLoading, authFetch } = useAuth()
   const navigate = useNavigate()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
 
   const [locations, setLocations]   = useState([])
   const [loading, setLoading]       = useState(false)
@@ -20,12 +19,12 @@ export default function MyPlacesPage() {
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) { navigate('/'); return }
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, authLoading, navigate])
 
   useEffect(() => {
-    if (!isPro) return
+    if (!isAuthenticated) return
     fetchLocations()
-  }, [isPro])
+  }, [isAuthenticated])
 
   async function fetchLocations() {
     setLoading(true)
@@ -57,17 +56,12 @@ export default function MyPlacesPage() {
         <div className="profile-section">
           <div className="profile-section-header">
             <h2>Saved Locations</h2>
-            {isPro && locations.length < 10 && (
+            {locations.length < 10 && (
               <button className="profile-add-btn" onClick={openAdd}>+ Add</button>
             )}
           </div>
 
-          {!isPro ? (
-            <div className="profile-pro-gate">
-              <span>🔒</span>
-              <p>Saved locations are a <strong>Pro</strong> feature. <a href="/pro">Go Pro →</a></p>
-            </div>
-          ) : loading ? (
+          {loading ? (
             <p className="profile-loading">Loading…</p>
           ) : locations.length === 0 ? (
             <p className="profile-empty">No saved locations yet. Add your home or work to jump straight to local prices.</p>
