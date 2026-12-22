@@ -21,9 +21,9 @@ export default function LoginModal({ onClose, onSwitchToRegister }) {
   }
 
   async function handleReset(e) {
-    e.preventDefault()
-    await requestPasswordReset(resetEmail)
-    setResetSent(true)
+    e.preventDefault(); setError('')
+    try { await requestPasswordReset(resetEmail); setResetSent(true) }
+    catch (err) { setError(err.message) }
   }
 
   return (

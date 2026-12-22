@@ -102,6 +102,89 @@ async def test_register_reply_does_not_reveal_existing_accounts(client, db, emai
     emails["exists"].assert_awaited_once_with("driver@example.com")
 
 
+@pytest.fixture
+def limits():
+    limiter.enabled = True
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+def visitor(ip: str) -> dict:
+    return {"CF-Connecting-IP": ip}
+
+
+async def test_existing_account_is_emailed_once_a_day(client, db, emails, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=make_user()))
+    for n in range(4):
+        r = await client.post("/api/v1/auth/register", json={"email": "driver@example.com"}, headers=visitor(f"203.0.113.{n}"))
+        assert r.status_code == 202
+    emails["exists"].assert_awaited_once()
+
+
+async def test_one_visitor_cannot_use_up_everyones_sign_ups(client, db, emails, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=None))
+    codes = [
+        (await client.post("/api/v1/auth/register", json={"email": f"a{n}@example.com"}, headers=visitor("203.0.113.1"))).status_code
+        for n in range(80)
+    ]
+    assert codes.count(202) == 10 and codes.count(429) == 70
+    other = await client.post("/api/v1/auth/register", json={"email": "b@example.com"}, headers=visitor("203.0.113.2"))
+    assert other.status_code == 202
+
+
+async def test_sign_ups_have_an_overall_limit(client, db, emails, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=None))
+    codes = [
+        (await client.post("/api/v1/auth/register", json={"email": f"a{n}@example.com"}, headers=visitor(f"203.0.113.{n}"))).status_code
+        for n in range(30)
+    ]
+    assert codes.count(202) == 20
+
+
+async def test_reset_emails_are_limited_per_address(client, db, monkeypatch, limits):
+    sent = AsyncMock()
+    monkeypatch.setattr(auth, "send_password_reset_email", sent)
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=make_user()))
+    for n in range(6):
+        r = await client.post("/api/v1/auth/password-reset", json={"email": "driver@example.com"}, headers=visitor(f"203.0.113.{n}"))
+        assert r.status_code == 202
+    assert sent.await_count == 3
+
+
+async def test_password_guessing_is_slowed_per_visitor(client, db, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=None))
+    body = {"email": "driver@example.com", "password": "guess"}
+    codes = [(await client.post("/api/v1/auth/login", json=body, headers=visitor("203.0.113.1"))).status_code for _ in range(12)]
+    assert codes == [401] * 10 + [429] * 2
+    assert (await client.post("/api/v1/auth/login", json=body, headers=visitor("203.0.113.2"))).status_code == 401
+
+
+async def test_guessing_does_not_lock_the_owner_out(client, db, monkeypatch, limits):
+    owner = make_user(password_hash=auth.hash_password("RightPass1"))
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=owner))
+    wrong = {"email": owner.email, "password": "guess"}
+    for _ in range(11):
+        blocked = await client.post("/api/v1/auth/login", json=wrong, headers=visitor("203.0.113.1"))
+    assert blocked.status_code == 429
+    for _ in range(12):  # successful sign-ins don't count towards the limit
+        r = await client.post("/api/v1/auth/login", json={**wrong, "password": "RightPass1"}, headers=visitor("203.0.113.2"))
+        assert r.status_code == 200
+
+
+async def test_changing_ipv6_address_does_not_reset_the_limit(client, db, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=None))
+    body = {"email": "driver@example.com", "password": "guess"}
+    codes = [(await client.post("/api/v1/auth/login", json=body, headers=visitor(f"2001:db8:1:2::{n}"))).status_code for n in range(1, 13)]
+    assert codes == [401] * 10 + [429] * 2
+
+
+async def test_no_visitor_address_is_not_locked_out_early(client, db, monkeypatch, limits):
+    monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=None))
+    body = {"email": "driver@example.com", "password": "guess"}
+    assert {(await client.post("/api/v1/auth/login", json=body)).status_code for _ in range(30)} == {401}
+
+
 async def test_register_does_not_email_twice_within_cooldown(client, db, emails, monkeypatch):
     monkeypatch.setattr(auth, "_find_user_by_email", AsyncMock(return_value=make_user(is_verified=False)))
     db.scalar.return_value = datetime.now(timezone.utc) - timedelta(minutes=1)
