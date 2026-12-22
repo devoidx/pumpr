@@ -62,7 +62,7 @@ export default function Privacy() {
           <h3>Server logs</h3>
           <p>
             Our servers retain standard web server access logs (IP address, timestamp and the address requested, which
-            can include the coordinates you searched from or a registration you looked up) for up to 7 days for security and debugging. These are not shared with third parties.
+            can include the coordinates you searched from or a registration you looked up) for up to 7 days for security and debugging. Our application logs leave those details out. These are not shared with third parties.
           </p>
 
           <h3>Local storage</h3>

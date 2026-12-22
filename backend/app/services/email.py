@@ -50,6 +50,11 @@ def _send(to: str, subject: str, html: str, text: str) -> None:
         logger.info("Email sent via SMTP to %s: %s", to, subject)
         return
 
+    if settings.environment == "production":
+        # The text can hold a sign-in link, so never write it to the production log
+        logger.error("Email not sent, no provider accepted it: %s", subject)
+        return
+
     # Dev fallback
     logger.info("=== [DEV EMAIL] To: %s | Subject: %s ===", to, subject)
     logger.info(text)
