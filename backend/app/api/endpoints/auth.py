@@ -17,7 +17,15 @@ from app.auth.jwt import (
 )
 from app.auth.password import hash_password, verify_password
 from app.core.config import settings
-from app.core.limiter import limiter
+from app.core.limiter import (
+    check_failed_logins,
+    count_failed_login,
+    everyone,
+    limiter,
+    may_email,
+    per_visitor,
+    visitor_key,
+)
 from app.db.session import get_db
 from app.models.user import RefreshToken, User, UserToken
 from app.schemas.user import (
@@ -54,7 +62,8 @@ async def _find_user_by_email(db: AsyncSession, email: str) -> User | None:
 
 
 @router.post("/register", status_code=status.HTTP_202_ACCEPTED)
-@limiter.limit("20/minute")
+@limiter.limit(everyone)
+@limiter.limit(per_visitor("10/hour"), key_func=visitor_key)
 async def register(request: Request, body: UserCreate, db: AsyncSession = Depends(get_db)) -> dict:
     """Create a free account and email a link to set its password.
 
@@ -67,7 +76,7 @@ async def register(request: Request, body: UserCreate, db: AsyncSession = Depend
 
     user = await _find_user_by_email(db, email)
     if user is not None and user.is_verified:
-        if user.is_active:
+        if user.is_active and may_email("account-exists", user.email, "1/day"):
             await send_account_exists_email(user.email)
         return reply
 
@@ -87,6 +96,8 @@ async def register(request: Request, body: UserCreate, db: AsyncSession = Depend
         )
         if last_sent and now - last_sent < REGISTER_RESEND_COOLDOWN:
             return reply
+    if not may_email("setup", email, "5/day"):
+        return reply
 
     raw_token = generate_link_token()
     db.add(UserToken(
@@ -101,10 +112,12 @@ async def register(request: Request, body: UserCreate, db: AsyncSession = Depend
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(body: UserLogin, response: Response, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+async def login(request: Request, body: UserLogin, response: Response, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+    check_failed_logins(request)
     user = await _find_user_by_email(db, body.email)
 
     if user is None or not verify_password(body.password, user.password_hash):
+        count_failed_login(request)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
@@ -345,9 +358,11 @@ async def logout(request: Request, response: Response, db: AsyncSession = Depend
 
 
 @router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED)
-async def request_password_reset(body: PasswordResetRequest, db: AsyncSession = Depends(get_db)) -> dict:
+@limiter.limit(everyone)
+@limiter.limit(per_visitor("10/hour"), key_func=visitor_key)
+async def request_password_reset(request: Request, body: PasswordResetRequest, db: AsyncSession = Depends(get_db)) -> dict:
     user = await _find_user_by_email(db, body.email)
-    if user and user.is_active:
+    if user and user.is_active and may_email("reset", user.email, "3/hour"):
         raw_token = generate_link_token()
         db.add(UserToken(
             user_id=user.id,

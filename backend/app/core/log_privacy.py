@@ -10,6 +10,8 @@ _RULES = [
     # Query strings carry coordinates, one-time links and API keys
     (re.compile(r"\?[^\s\"'<>]+"), "?[removed]"),
     (re.compile(r"(/vehicles/lookup/)[^\s\"']+"), r"\1[registration]"),
+    # slowapi names the visitor it blocked
+    (re.compile(r"(ratelimit [^(]*\()[^)]*\)"), r"\1[visitor])"),
     # OSRM takes the starting point in the path
     (re.compile(r"(/table/v1/driving/)[^\s\"']+"), r"\1[coordinates]"),
 ]

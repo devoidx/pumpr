@@ -12,6 +12,7 @@ from app.services import email
     ('"GET /api/v1/vehicles/lookup/AB12CDE HTTP/1.0" 200', "AB12CDE"),
     ("Client error for url 'http://router.project-osrm.org/table/v1/driving/-0.1246,51.5012;-0.2,51.6?sources=0'", "51.5012"),
     ("Client error for url 'https://api.openchargemap.io/v3/poi/?latitude=51.5012&key=abc123'", "abc123"),
+    ("slowapi: ratelimit 10 per 1 hour (203.0.113.7) exceeded at endpoint: /api/v1/auth/register", "203.0.113.7"),
     ("Newsletter send failed for first.last+x@mail.example.co.uk: timeout", "example"),
 ])
 def test_personal_data_is_redacted(line, secret):

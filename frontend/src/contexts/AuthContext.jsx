@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 const BASE = '/api/v1/auth'
+const TOO_MANY = 'Too many attempts. Please wait a while and try again.'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
@@ -72,7 +73,7 @@ export function AuthProvider({ children }) {
     })
     if (!res.ok) {
       const e = await res.json().catch(() => ({}))
-      throw new Error(e.detail || 'Registration failed')
+      throw new Error(res.status === 429 ? TOO_MANY : e.detail || 'Registration failed')
     }
     return res.json()
   }
@@ -115,6 +116,7 @@ export function AuthProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
     })
+    if (!res.ok) throw new Error(res.status === 429 ? TOO_MANY : 'Could not send the reset link')
     return res.json()
   }
 
