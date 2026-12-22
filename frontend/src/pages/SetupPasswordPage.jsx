@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth'
+import { useSearchParams } from 'react-router-dom'
 import './SetupPasswordPage.css'
 import { useSEO } from '../hooks/useSEO'
 
@@ -8,8 +7,6 @@ export default function SetupPasswordPage() {
   useSEO({ noindex: true, path: '/setup-password' })
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')
-  const navigate = useNavigate()
-  const { login } = useAuth()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
@@ -32,16 +29,22 @@ export default function SetupPasswordPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/v1/auth/setup-password?token=${encodeURIComponent(token)}&password=${encodeURIComponent(password)}`, {
+      const res = await fetch('/api/v1/auth/setup-password', {
         method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, password }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.detail || 'Setup failed')
+      if (!res.ok) {
+        // Validation errors (422) arrive as a list
+        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg?.replace('Value error, ', '') : data.detail
+        throw new Error(detail || 'Setup failed')
+      }
 
-      // Auto-login with returned token
+      // The API has set the login cookie. A full page load picks it up.
       setDone(true)
-      setTimeout(() => navigate('/'), 2000)
+      setTimeout(() => window.location.assign('/'), 1500)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -52,7 +55,7 @@ export default function SetupPasswordPage() {
   if (done) return (
     <div className="setup-page">
       <div className="setup-inner">
-        <h1>⛽ Welcome to Pumpr Pro!</h1>
+        <h1>⛽ Welcome to Pumpr!</h1>
         <p>Your password has been set. Redirecting you to the app…</p>
       </div>
     </div>
@@ -62,14 +65,15 @@ export default function SetupPasswordPage() {
     <div className="setup-page">
       <div className="setup-inner">
         <h1>⛽ Welcome to Pumpr!</h1>
-        <p className="setup-sub">Set your password to complete your Pro account setup.</p>
+        <p className="setup-sub">Set a password to finish creating your free account.</p>
         <form onSubmit={handleSubmit} className="setup-form">
           <label>Password
             <input
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder="8+ characters, one capital, one number"
+              autoComplete="new-password"
               minLength={8}
               required
             />
@@ -80,12 +84,13 @@ export default function SetupPasswordPage() {
               value={confirm}
               onChange={e => setConfirm(e.target.value)}
               placeholder="Repeat password"
+              autoComplete="new-password"
               required
             />
           </label>
           {error && <p className="setup-error">{error}</p>}
           <button type="submit" className="setup-btn" disabled={loading}>
-            {loading ? 'Setting up…' : 'Set password & go Pro →'}
+            {loading ? 'Setting up…' : 'Set password →'}
           </button>
         </form>
       </div>

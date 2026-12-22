@@ -8,16 +8,11 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, require_verified
 from app.db.session import get_db
 from app.models.user import User
 
 router = APIRouter(prefix="/fillups", tags=["fillups"])
-
-
-def _require_pro(user: User) -> None:
-    if user.role not in ("pro", "admin"):
-        raise HTTPException(status_code=403, detail="Pro subscription required")
 
 
 class FillupCreate(BaseModel):
@@ -54,7 +49,6 @@ async def list_fillups(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[FillupOut]:
-    _require_pro(current_user)
     query = """
         SELECT f.*, v.nickname, v.make, v.model
         FROM fuel_fillups f
@@ -88,10 +82,9 @@ async def list_fillups(
 @router.post("/", response_model=FillupOut, status_code=status.HTTP_201_CREATED)
 async def create_fillup(
     body: FillupCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified),
     db: AsyncSession = Depends(get_db),
 ) -> FillupOut:
-    _require_pro(current_user)
     if body.litres <= 0:
         raise HTTPException(status_code=400, detail="Litres must be positive")
     if body.price_pence_per_litre <= 0:
@@ -158,7 +151,6 @@ async def delete_fillup(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    _require_pro(current_user)
     result = await db.execute(
         text("DELETE FROM fuel_fillups WHERE id = :id AND user_id = :uid RETURNING id"),
         {"id": fillup_id, "uid": current_user.id}
@@ -174,7 +166,6 @@ async def get_fillup_stats(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    _require_pro(current_user)
 
     params: dict = {"user_id": current_user.id}
     vehicle_filter = ""
@@ -287,7 +278,6 @@ async def update_fillup(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> FillupOut:
-    _require_pro(current_user)
 
     # Fetch existing
     result = await db.execute(

@@ -94,7 +94,7 @@ async def send_password_reset_email(email: str, token: str) -> None:
 
 
 async def send_welcome_setup_email(email: str, token: str) -> None:
-    """Send welcome email with password setup link after Stripe payment."""
+    """Send the sign-up email: opening the link proves the address and sets the password."""
     link = f"{settings.app_base_url}/setup-password?token={token}"
     html = f"""
 <!DOCTYPE html>
@@ -102,15 +102,42 @@ async def send_welcome_setup_email(email: str, token: str) -> None:
 <body style="font-family: sans-serif; background: #0f0f0f; color: #e8e8e8; padding: 40px;">
   <div style="max-width: 480px; margin: 0 auto; background: #1a1a1a; border-radius: 12px; padding: 32px; border: 1px solid #2a2a2a;">
     <h1 style="color: #f5a623; font-size: 28px; margin: 0 0 8px;">⛽ Welcome to Pumpr!</h1>
-    <h2 style="color: #e8e8e8; font-size: 18px; margin: 0 0 24px;">Your Pro account is ready</h2>
-    <p style="color: #a0a0a8; line-height: 1.6;">Thanks for subscribing to Pumpr Pro. Click the button below to set your password and start saving on fuel.</p>
+    <h2 style="color: #e8e8e8; font-size: 18px; margin: 0 0 24px;">Finish creating your account</h2>
+    <p style="color: #a0a0a8; line-height: 1.6;">Click the button below to set your password. Your free account gives you price alerts, fuel spend tracking and your vehicle garage.</p>
     <a href="{link}" style="display: inline-block; margin: 24px 0; background: #f5a623; color: #000; font-weight: 700; padding: 12px 28px; border-radius: 8px; text-decoration: none;">Set your password →</a>
-    <p style="color: #5a5a68; font-size: 13px;">This link expires in 24 hours. If you didn't subscribe to Pumpr, please ignore this email.</p>
+    <p style="color: #5a5a68; font-size: 13px;">This link expires in 24 hours. If you didn't ask for a Pumpr account, you can ignore this email.</p>
   </div>
 </body>
 </html>"""
     text = f"Welcome to Pumpr!\n\nSet your password:\n{link}\n\nExpires in 24 hours."
-    _send(email, "Welcome to Pumpr — set your password", html, text)
+    _send(email, "Set your Pumpr password", html, text)
+
+
+async def send_account_exists_email(email: str) -> None:
+    """Sent when someone signs up with an address that already has an account.
+
+    The API response is the same either way, so sign-up can't be used to test who has an account.
+    """
+    link = settings.app_base_url
+    html = f"""
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; background: #0f0f0f; color: #e8e8e8; padding: 40px;">
+  <div style="max-width: 480px; margin: 0 auto; background: #1a1a1a; border-radius: 12px; padding: 32px; border: 1px solid #2a2a2a;">
+    <h1 style="color: #f5a623; font-size: 28px; margin: 0 0 8px;">⛽ Pumpr</h1>
+    <h2 style="color: #e8e8e8; font-size: 18px; margin: 0 0 24px;">You already have an account</h2>
+    <p style="color: #a0a0a8; line-height: 1.6;">Someone tried to create a Pumpr account with this email address, but you already have one. Sign in as usual, or choose "Forgot your password?" on the sign-in screen.</p>
+    <a href="{link}" style="display: inline-block; margin: 24px 0; background: #f5a623; color: #000; font-weight: 700; padding: 12px 28px; border-radius: 8px; text-decoration: none;">Open Pumpr</a>
+    <p style="color: #5a5a68; font-size: 13px;">If this wasn't you, you can ignore this email.</p>
+  </div>
+</body>
+</html>"""
+    text = (
+        "You already have a Pumpr account.\n\n"
+        f"Sign in, or choose 'Forgot your password?' on the sign-in screen:\n{link}\n\n"
+        "If this wasn't you, you can ignore this email."
+    )
+    _send(email, "You already have a Pumpr account", html, text)
 
 
 async def send_resend_verification_email(email: str) -> None:
@@ -262,7 +289,7 @@ async def send_spending_digest_email(
     ytd_spend_gbp: float | None,
     vehicles: list[dict],
 ) -> None:
-    """Send monthly fuel spending digest email to a Pro user."""
+    """Send monthly fuel spending digest email to a user."""
     name = username or "there"
     vehicle_rows = ""
     for v in vehicles:
@@ -347,7 +374,7 @@ async def send_spending_digest_email(
 
 
 async def send_monthly_spending_digests() -> int:
-    """Send monthly spending digest to all opted-in Pro users with fillups last month. Returns send count."""
+    """Send monthly spending digest to all opted-in users with fillups last month. Returns send count."""
     from calendar import month_name
     from datetime import date, timedelta
 
@@ -369,7 +396,6 @@ async def send_monthly_spending_digests() -> int:
             select(User).where(
                 User.spending_digest.is_(True),
                 User.is_verified.is_(True),
-                User.role.in_(("pro", "admin")),
                 User.email.is_not(None),
             )
         )

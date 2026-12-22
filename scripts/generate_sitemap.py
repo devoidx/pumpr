@@ -16,7 +16,6 @@ STATIC_PAGES = [
     ("/blog", "weekly", "0.8"),
     ("/stats", "daily", "0.7"),
     ("/about", "monthly", "0.5"),
-    ("/pro", "monthly", "0.6"),
 ]
 
 CITIES = [

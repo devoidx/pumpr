@@ -18,7 +18,6 @@ STATIC_PAGES = [
     ("/stats", "daily", "0.7"),
     ("/about", "monthly", "0.5"),
     ("/fuel-finder", "monthly", "0.7"),
-    ("/pro", "monthly", "0.6"),
     ("/intelligence", "daily", "0.7"),
 ]
 
@@ -110,7 +109,6 @@ Disallow: /profile
 Disallow: /setup-password
 Disallow: /verify-email
 Disallow: /reset-password
-Disallow: /pro/success
 
 Sitemap: https://pumpr.co.uk/sitemap.xml
 """

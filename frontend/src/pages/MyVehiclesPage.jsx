@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import './MyVehiclesPage.css'
 import { useSEO } from '../hooks/useSEO'
+import { openRegister } from '../utils/authModal'
 
 const FUEL_LABELS = {
   PETROL: '⛽ Petrol',
@@ -227,7 +228,7 @@ function VehicleForm({ initial, onSave, onCancel, accessToken }) {
 
 export default function MyVehiclesPage() {
   useSEO({ noindex: true, path: '/my-vehicles' })
-  const { accessToken } = useAuth()
+  const { accessToken, isAuthenticated, loading: authLoading } = useAuth()
   const [vehicles, setVehicles] = useState([])
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(false)
@@ -249,7 +250,7 @@ export default function MyVehiclesPage() {
     }
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { if (isAuthenticated) load() }, [isAuthenticated])
 
   async function handleSave(body) {
     const url = editing ? `/api/v1/vehicles/${editing.id}` : '/api/v1/vehicles'
@@ -283,6 +284,21 @@ export default function MyVehiclesPage() {
     })
     load()
   }
+
+  if (authLoading) return <div className="mv-page"><div className="mv-inner"><p className="mv-loading">Loading…</p></div></div>
+
+  if (!isAuthenticated) return (
+    <div className="mv-page">
+      <div className="mv-inner">
+        <h1 className="mv-title">My Vehicles</h1>
+        <div className="mv-empty">
+          <div className="mv-empty-icon">🚗</div>
+          <p>Save your vehicles to see what a fill-up costs you. It's free, but needs an account.</p>
+          <button className="mv-btn mv-btn-primary" onClick={openRegister}>Create a free account</button>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="mv-page">

@@ -22,7 +22,7 @@ import './Home.css'
 export default function Home() {
   const { user, accessToken } = useAuth()
   const brandLogos = useBrandLogos()
-  const useDriving = user?.use_driving_distance && (user?.role === 'pro' || user?.role === 'admin')
+  const useDriving = user?.use_driving_distance
   useSEO({
     title: 'UK Fuel Finder — Cheapest Petrol & Diesel Prices',
     description: 'Pumpr is a free UK Fuel Finder: compare live petrol and diesel prices at 8,000+ stations, updated every 30 minutes from the official GOV.UK scheme.',
@@ -209,7 +209,7 @@ export default function Home() {
   useEffect(() => { fetchData() }, [fetchData])
 
   useEffect(() => {
-    if (!user || !accessToken || !(user.role === 'pro' || user.role === 'admin')) {
+    if (!user || !accessToken) {
       setActiveVehicle(null)
       return
     }
@@ -433,7 +433,6 @@ export default function Home() {
               rank={i}
               avgPrice={avgPrice}
               useDriving={useDriving}
-              isPro={!!(user?.role === 'pro' || user?.role === 'admin')}
               userLat={location?.lat}
               userLng={location?.lng}
 
@@ -484,7 +483,7 @@ export default function Home() {
           maxPrice={priceRange.max}
           units={units}
           useDriving={useDriving}
-          isPro={!!(user?.role === 'pro' || user?.role === 'admin')}
+          hasAccount={!!user}
           avgPrice={avgPrice}
           activeVehicle={activeVehicle}
           vehicleFuelMatch={fuelMatchesVehicle(fuel, activeVehicle?.fuel_type)}

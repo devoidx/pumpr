@@ -6,10 +6,10 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from jose import JWTError, jwt
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, require_verified
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.alert import PriceAlert
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 ALERT_TOKEN_EXPIRE_DAYS = 90
 ALERT_TOKEN_PURPOSE = "disable_alert"
+MAX_ALERTS = 20
 
 
 def _create_disable_token(alert_id: uuid.UUID) -> str:
@@ -63,17 +64,11 @@ class AlertOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-def _require_pro(user: User) -> None:
-    if user.role not in ("pro", "admin"):
-        raise HTTPException(status_code=403, detail="Pro subscription required")
-
-
 @router.get("/", response_model=list[AlertOut])
 async def list_alerts(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[AlertOut]:
-    _require_pro(current_user)
     result = await db.execute(
         select(PriceAlert, Station.name)
         .join(Station, PriceAlert.station_id == Station.id)
@@ -104,7 +99,6 @@ async def list_alerts_for_station(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[AlertOut]:
-    _require_pro(current_user)
     result = await db.execute(
         select(PriceAlert, Station.name)
         .join(Station, PriceAlert.station_id == Station.id)
@@ -123,14 +117,19 @@ async def list_alerts_for_station(
 @router.post("/", response_model=AlertOut, status_code=status.HTTP_201_CREATED)
 async def create_alert(
     body: AlertCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified),
     db: AsyncSession = Depends(get_db),
 ) -> AlertOut:
-    _require_pro(current_user)
     if body.alert_type not in ("below_pence", "change_pct"):
         raise HTTPException(status_code=400, detail="Invalid alert_type")
     if body.threshold <= 0:
         raise HTTPException(status_code=400, detail="Threshold must be positive")
+
+    count = await db.scalar(
+        select(func.count()).select_from(PriceAlert).where(PriceAlert.user_id == current_user.id)
+    )
+    if (count or 0) >= MAX_ALERTS:
+        raise HTTPException(status_code=400, detail=f"Maximum {MAX_ALERTS} price alerts allowed")
 
     station = await db.get(Station, body.station_id)
     if not station:
@@ -160,7 +159,6 @@ async def toggle_alert(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> AlertOut:
-    _require_pro(current_user)
     alert = await db.get(PriceAlert, alert_id)
     if not alert or alert.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Alert not found")
@@ -182,7 +180,6 @@ async def delete_alert(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    _require_pro(current_user)
     alert = await db.get(PriceAlert, alert_id)
     if not alert or alert.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Alert not found")

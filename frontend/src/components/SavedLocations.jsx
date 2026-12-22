@@ -5,13 +5,11 @@ import './SavedLocations.css'
 const TYPE_ICON = { home: '🏠', work: '🏢', custom: '📍' }
 
 export default function SavedLocations({ onSelect }) {
-  const { isAuthenticated, user, authFetch } = useAuth()
+  const { isAuthenticated, authFetch } = useAuth()
   const [open, setOpen]           = useState(false)
   const [locations, setLocations] = useState([])
   const [loading, setLoading]     = useState(false)
   const ref                       = useRef(null)
-
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
 
   useEffect(() => {
     function handler(e) {
@@ -22,14 +20,14 @@ export default function SavedLocations({ onSelect }) {
   }, [])
 
   useEffect(() => {
-    if (!open || !isPro) return
+    if (!open || !isAuthenticated) return
     setLoading(true)
     authFetch('/api/v1/locations')
       .then(r => r.json())
       .then(data => setLocations(Array.isArray(data) ? data : []))
       .catch(() => setLocations([]))
       .finally(() => setLoading(false))
-  }, [open, isPro, authFetch])
+  }, [open, isAuthenticated, authFetch])
 
   function handleSelect(loc) {
     onSelect({ lat: loc.lat, lng: loc.lng, postcode: loc.postcode, label: loc.label })
@@ -42,25 +40,19 @@ export default function SavedLocations({ onSelect }) {
   return (
     <div className="saved-locations" ref={ref}>
       <button
-        className={`sl-trigger ${!isPro ? 'sl-locked' : ''}`}
+        className="sl-trigger"
         onClick={() => setOpen(o => !o)}
-        title={isPro ? 'Saved locations' : 'Saved locations — Pro feature'}
+        title="Saved locations"
       >
-        {isPro ? '📍' : '🔒'} Locations
-        {isPro && locations.length > 0 && (
+        📍 Locations
+        {locations.length > 0 && (
           <span className="sl-count">{locations.length}</span>
         )}
       </button>
 
       {open && (
         <div className="sl-dropdown">
-          {!isPro ? (
-            <div className="sl-pro-prompt">
-              <span className="sl-lock-icon">🔒</span>
-              <p>Saved locations is a <strong>Pro</strong> feature.</p>
-              <a href="/pro" className="sl-pro-link">Go Pro →</a>
-            </div>
-          ) : loading ? (
+          {loading ? (
             <div className="sl-empty">Loading…</div>
           ) : locations.length === 0 ? (
             <div className="sl-empty">

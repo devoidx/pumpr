@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import Portal from './Portal'
+import DeleteAccountForm from './DeleteAccountForm'
 
 function ModalOverlay({ children, onClose }) {
   return (
@@ -17,7 +18,8 @@ function ModalOverlay({ children, onClose }) {
 
 export default function ProfileModal({ onClose }) {
   const { user, updateProfile, accessToken } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
+  // Pro is no longer sold. This only shows for an account with a subscription still running.
+  const hasSubscription = !!user?.subscription_status && user.subscription_status !== 'inactive'
   const [subLoading, setSubLoading] = useState(false)
   const [subMsg, setSubMsg] = useState(null)
   const [editingName, setEditingName] = useState(false)
@@ -82,20 +84,8 @@ export default function ProfileModal({ onClose }) {
             </div>
           )}
         </div>
-        <div style={{...rowStyle, borderBottom:'none'}}>
-          <div><div style={labelStyle}>Plan</div></div>
-          <div style={{fontSize:'13px', fontWeight:700, color: isPro ? 'var(--amber)' : 'var(--text2)'}}>
-            {isPro ? 'Pro' : 'Free'}
-          </div>
-        </div>
-        {!isPro && (
-          <a href="/pro" onClick={onClose} style={{display:'block', textAlign:'center', padding:'8px', background:'var(--amber)', color:'#000', fontWeight:700, borderRadius:'8px', textDecoration:'none', fontSize:'13px', marginBottom:'8px'}}>
-            Upgrade to Pro →
-          </a>
-        )}
-
         {/* Subscription */}
-        {isPro && (
+        {hasSubscription && (
           <>
             <div style={sectionTitleStyle}>Subscription</div>
             <div style={rowStyle}>
@@ -157,34 +147,30 @@ export default function ProfileModal({ onClose }) {
         )}
 
         {/* Preferences */}
-        {isPro && (
-          <>
-            <div style={sectionTitleStyle}>Preferences</div>
-            <div style={rowStyle}>
-              <div>
-                <div style={labelStyle}>Driving distance</div>
-                <div style={subLabelStyle}>Show real driving distance for top 10 results</div>
-              </div>
-              <Toggle checked={user?.use_driving_distance || false} onChange={async e => {
-                try { await updateProfile({ use_driving_distance: e.target.checked }) }
-                catch { alert('Failed to save') }
-              }} />
-            </div>
-            <div style={rowStyle}>
-              <div>
-                <div style={labelStyle}>Fuel economy units</div>
-                <div style={subLabelStyle}>Only applies when you have an active vehicle</div>
-              </div>
-              <select value={user?.economy_units || 'mpg'} onChange={async e => {
-                try { await updateProfile({ economy_units: e.target.value }) }
-                catch { alert('Failed to save') }
-              }} style={{background:'var(--surface2)', border:'1px solid var(--border2)', color:'var(--text)', padding:'6px 10px', borderRadius:'6px', fontSize:'13px'}}>
-                <option value="mpg">MPG</option>
-                <option value="l100km">L/100km</option>
-              </select>
-            </div>
-          </>
-        )}
+        <div style={sectionTitleStyle}>Preferences</div>
+        <div style={rowStyle}>
+          <div>
+            <div style={labelStyle}>Driving distance</div>
+            <div style={subLabelStyle}>Show real driving distance for top 10 results</div>
+          </div>
+          <Toggle checked={user?.use_driving_distance || false} onChange={async e => {
+            try { await updateProfile({ use_driving_distance: e.target.checked }) }
+            catch { alert('Failed to save') }
+          }} />
+        </div>
+        <div style={rowStyle}>
+          <div>
+            <div style={labelStyle}>Fuel economy units</div>
+            <div style={subLabelStyle}>Only applies when you have an active vehicle</div>
+          </div>
+          <select value={user?.economy_units || 'mpg'} onChange={async e => {
+            try { await updateProfile({ economy_units: e.target.value }) }
+            catch { alert('Failed to save') }
+          }} style={{background:'var(--surface2)', border:'1px solid var(--border2)', color:'var(--text)', padding:'6px 10px', borderRadius:'6px', fontSize:'13px'}}>
+            <option value="mpg">MPG</option>
+            <option value="l100km">L/100km</option>
+          </select>
+        </div>
 
         {/* Notifications */}
         <div style={sectionTitleStyle}>Notifications</div>
@@ -208,6 +194,9 @@ export default function ProfileModal({ onClose }) {
             catch { alert('Failed to save') }
           }} />
         </div>
+
+        <div style={sectionTitleStyle}>Delete account</div>
+        <DeleteAccountForm onDeleted={onClose} />
       </div>
     </ModalOverlay>
   )

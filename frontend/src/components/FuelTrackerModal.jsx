@@ -152,7 +152,6 @@ export default function FuelTrackerModal({ onClose, prefillStation = null }) {
       <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 20px', borderBottom:'1px solid var(--border)', flexShrink:0}}>
         <div>
           <h2 style={{color:'var(--text)', fontSize:'18px', margin:0}}>⛽ Fuel Tracker</h2>
-          <p style={{color:'var(--text3)', fontSize:'12px', margin:'2px 0 0', fontFamily:'var(--font-mono)'}}>Pro feature</p>
         </div>
         <button onClick={onClose} style={{background:'none', border:'none', color:'var(--text2)', fontSize:'20px', cursor:'pointer', padding:'4px'}}>✕</button>
       </div>

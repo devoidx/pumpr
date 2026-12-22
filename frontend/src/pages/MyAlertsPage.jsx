@@ -5,9 +5,8 @@ import { useSEO } from '../hooks/useSEO'
 
 export default function MyAlertsPage() {
   useSEO({ noindex: true, path: '/my-alerts' })
-  const { user, accessToken, isAuthenticated, loading } = useAuth()
+  const { accessToken, isAuthenticated, loading } = useAuth()
   const navigate = useNavigate()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
   const [alerts, setAlerts] = useState([])
   const [fetching, setFetching] = useState(true)
 
@@ -17,12 +16,12 @@ export default function MyAlertsPage() {
   }, [isAuthenticated, loading, navigate])
 
   useEffect(() => {
-    if (!accessToken || !isPro) { setFetching(false); return }
+    if (!accessToken) { setFetching(false); return }
     fetch('/api/v1/alerts/', { headers: { Authorization: 'Bearer ' + accessToken } })
       .then(r => r.ok ? r.json() : [])
       .then(data => { setAlerts(data); setFetching(false) })
       .catch(() => setFetching(false))
-  }, [accessToken, isPro])
+  }, [accessToken])
 
   const handleToggle = async (id) => {
     const r = await fetch('/api/v1/alerts/' + id + '/toggle', {
@@ -40,14 +39,6 @@ export default function MyAlertsPage() {
   }
 
   if (loading || fetching) return <div style={{padding:'40px', color:'var(--text2)'}}>Loading...</div>
-
-  if (!isPro) return (
-    <div style={{padding:'40px', maxWidth:'480px', margin:'0 auto', textAlign:'center'}}>
-      <h1 style={{color:'var(--amber)', marginBottom:'8px'}}>Price Alerts</h1>
-      <p style={{color:'var(--text2)', marginBottom:'24px'}}>Price alerts are a Pro feature. Upgrade to get notified when fuel prices drop or change.</p>
-      <a href="/pro" style={{background:'var(--amber)', color:'#000', fontWeight:700, padding:'12px 28px', borderRadius:'8px', textDecoration:'none'}}>Go Pro</a>
-    </div>
-  )
 
   return (
     <div style={{maxWidth:'640px', margin:'0 auto', padding:'24px 16px'}}>

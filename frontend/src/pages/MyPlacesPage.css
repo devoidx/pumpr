@@ -74,15 +74,6 @@
   transition: var(--transition);
 }
 .profile-add-btn:hover { border-color: var(--amber); }
-.profile-pro-gate {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--text2);
-  font-size: 0.85rem;
-  padding: 0.5rem 0;
-}
-.profile-pro-gate a { color: var(--amber); }
 .profile-loading, .profile-empty { color: var(--text3); font-size: 0.85rem; }
 .profile-location-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .profile-location-row {

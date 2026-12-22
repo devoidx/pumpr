@@ -4,6 +4,8 @@ import { VERSION, BUILD_HASH } from '../version'
 import PumpIcon from '../components/icons/PumpIcon'
 import BoltIcon from '../components/icons/BoltIcon'
 import { useSEO } from '../hooks/useSEO'
+import SupportLink from '../components/SupportLink'
+import { canShowSupport } from '../utils/support'
 
 
 const GOV_URL = 'https://www.gov.uk/guidance/access-the-latest-fuel-prices-and-forecourt-data-via-api-or-email'
@@ -65,7 +67,7 @@ export default function About() {
               <div>
                 <div className="about-source-name">OSRM</div>
                 <div className="about-source-desc">
-                  Open Source Routing Machine — powers real driving distance calculations for Pro users
+                  Open Source Routing Machine — powers real driving distance calculations
                 </div>
               </div>
             </a>
@@ -90,16 +92,14 @@ export default function About() {
           </div>
         </div>
 
-        <div className="about-section">
+        {canShowSupport() && <div className="about-section">
           <h2 className="about-section-title">Support Pumpr</h2>
           <p className="about-body">
             Pumpr is free to use and built by one developer in their spare time.
             If you find it useful, consider supporting my work on Ko-fi — it helps keep the servers running and new features coming.
           </p>
-          <a href="https://ko-fi.com/devoidx" target="_blank" rel="noopener noreferrer" className="about-kofi-btn">
-            ☕ Support on Ko-fi
-          </a>
-        </div>
+          <SupportLink placement="about" className="about-kofi-btn">☕ Support on Ko-fi</SupportLink>
+        </div>}
 
         <div className="about-section">
           <h2 className="about-section-title">Follow</h2>

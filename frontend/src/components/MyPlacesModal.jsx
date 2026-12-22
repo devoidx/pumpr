@@ -130,20 +130,18 @@ function LocationForm({ existing, existingTypes, authFetch, onSave, onClose }) {
 }
 
 export default function MyPlacesModal({ onClose, onSelectLocation }) {
-  const { user, authFetch } = useAuth()
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
+  const { authFetch } = useAuth()
   const [locations, setLocations] = useState([])
   const [loading, setLoading] = useState(true)
   const [editTarget, setEditTarget] = useState(null)
   const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
-    if (!isPro) { setLoading(false); return }
     authFetch('/api/v1/locations')
       .then(r => r.json())
       .then(data => { setLocations(Array.isArray(data) ? data : []); setLoading(false) })
       .catch(() => setLoading(false))
-  }, [isPro])
+  }, [authFetch])
 
   async function deleteLocation(id) {
     await authFetch(`/api/v1/locations/${id}`, { method: 'DELETE' })
@@ -158,12 +156,7 @@ export default function MyPlacesModal({ onClose, onSelectLocation }) {
       </div>
 
       <div style={{flex:1, overflowY:'auto', padding:'20px'}}>
-        {!isPro ? (
-          <div style={{textAlign:'center', padding:'32px 0'}}>
-            <p style={{color:'var(--text2)', marginBottom:'16px'}}>Saved locations are a Pro feature.</p>
-            <a href="/pro" style={{background:'var(--amber)', color:'#000', fontWeight:700, padding:'10px 24px', borderRadius:'8px', textDecoration:'none'}}>Go Pro →</a>
-          </div>
-        ) : showForm ? (
+        {showForm ? (
           <div>
             <button onClick={() => { setShowForm(false); setEditTarget(null) }}
               style={{background:'none', border:'none', color:'var(--text3)', cursor:'pointer', fontSize:'13px', marginBottom:'16px', padding:0}}>

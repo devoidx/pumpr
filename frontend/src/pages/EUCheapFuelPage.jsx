@@ -5,6 +5,7 @@ import { useSEO } from '../hooks/useSEO'
 const FUEL_LABELS = { Diesel: 'Diesel', E5: 'Petrol (E5)', E10: 'Petrol (E10)' }
 const FUEL_COLORS = { Diesel: '#3498db', E5: '#9b59b6', E10: '#2ecc71' }
 
+const MAP_COUNTRIES = ['fr', 'es', 'it', 'de']
 const COUNTRY_NAMES = { FR: 'France', DE: 'Germany', ES: 'Spain', IT: 'Italy' }
 
 function toTitleCase(str) {
@@ -193,6 +194,15 @@ export default function EUCheapFuelPage() {
       <p style={{ color: 'var(--text3)', fontSize: '11px', fontFamily: 'var(--font-mono)', marginBottom: '24px' }}>
         Prices updated daily from official government data. Last station update shown per station where available.
       </p>
+
+      {MAP_COUNTRIES.includes(country.toLowerCase()) && (
+        <button
+          onClick={() => navigate(`/europe/map/${country.toLowerCase()}`)}
+          style={{ width: '100%', padding: '16px', marginBottom: '16px', background: 'rgba(245,166,35,0.1)', border: '1px solid var(--amber)', borderRadius: '12px', cursor: 'pointer', color: 'var(--amber)', fontWeight: 700, fontSize: '14px' }}
+        >
+          🗺 Open the {countryName} fuel map →
+        </button>
+      )}
 
       {/* CTA */}
       <div style={{

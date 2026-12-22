@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import './ProfilePage.css'
 import { useSEO } from '../hooks/useSEO'
+import DeleteAccountForm from '../components/DeleteAccountForm'
 
 export default function ProfilePage() {
   useSEO({ noindex: true, path: '/profile' })
@@ -11,11 +12,12 @@ export default function ProfilePage() {
   const [subMsg, setSubMsg] = useState(null)
   const navigate = useNavigate()
   useEffect(() => { if (typeof umami !== 'undefined') umami.track('profile-viewed') }, [])
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
+  // Pro is no longer sold. This only shows for an account with a subscription still running.
+  const hasSubscription = !!user?.subscription_status && user.subscription_status !== 'inactive'
 
   useEffect(() => {
     if (!loading && !isAuthenticated) navigate('/')
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, loading, navigate])
 
   return (
     <div className="profile-page">
@@ -26,21 +28,12 @@ export default function ProfilePage() {
           <h2>Account</h2>
           <div className="profile-info-row"><span>Email</span><strong>{user?.email}</strong></div>
           <div className="profile-info-row"><span>Username</span><strong>{user?.username}</strong></div>
-          <div className="profile-info-row">
-            <span>Plan</span>
-            <strong style={{ color: isPro ? 'var(--amber)' : 'var(--text2)' }}>
-              {isPro ? '⚡ Pro' : 'Free'}
-            </strong>
-          </div>
           {user?.subscription_status === 'canceling' && (
             <p className="profile-warn">Your subscription will cancel at the end of the current period.</p>
           )}
-          {!isPro && (
-            <a href="/pro" className="profile-upgrade-btn">Upgrade to Pro →</a>
-          )}
         </div>
 
-        {isPro && (
+        {user && (
           <div className="profile-section">
             <h2>Preferences</h2>
             <div className="profile-info-row">
@@ -84,7 +77,7 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {isPro && (
+        {hasSubscription && (
           <div className="profile-section">
             <h2>Subscription</h2>
             <div className="profile-info-row">
@@ -171,6 +164,10 @@ export default function ProfilePage() {
           <div style={{display:'flex', flexDirection:'column', gap:'0.5rem'}}>
             <a href="/my-places" className="profile-upgrade-btn" style={{textAlign:'center'}}>📍 My Places →</a>
           </div>
+        </div>
+        <div className="profile-section">
+          <h2>Delete account</h2>
+          <DeleteAccountForm onDeleted={() => navigate('/')} />
         </div>
       </div>
     </div>

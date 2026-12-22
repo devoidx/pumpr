@@ -62,6 +62,10 @@
   margin-left: auto;
 }
 
+/* Support link: outside the hamburger so it shows on every screen size */
+.navbar-support { margin-left: auto; }
+.navbar-links ~ .navbar-support ~ .navbar-auth-desktop { margin-left: 0; }
+
 /* Hamburger button */
 .navbar-burger {
   display: none;
@@ -71,7 +75,6 @@
   background: none;
   border: none;
   cursor: pointer;
-  margin-left: auto;
   padding: 4px;
   height: 36px;
   width: 36px;
@@ -117,10 +120,26 @@
   margin-top: 0.4rem;
 }
 
+/* Between phone and desktop, make room for the support and account buttons */
+@media (max-width: 1000px) {
+  .navbar { gap: 10px; padding: 0 12px; }
+  .navbar-links { gap: 0; }
+  .navbar-link { padding: 5px 8px; }
+  .navbar-support-name { display: none; }
+}
+
 /* Responsive breakpoint */
-@media (max-width: 600px) {
+@media (max-width: 800px) {
   .navbar-links        { display: none; }
   .navbar-auth-desktop { display: none; }
   .navbar-burger       { display: flex; }
   .navbar-mobile-menu  { display: block; }
+}
+
+/* Smallest phones */
+@media (max-width: 380px) {
+  .navbar { gap: 6px; padding: 0 8px; }
+  .navbar-brand { margin-right: 0; }
+  .navbar > button[title^="Switch to"] { display: none !important; } /* also in the menu */
+  .navbar-support { padding: 0.35rem 0.55rem; font-size: 0.78rem; }
 }

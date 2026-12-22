@@ -12,6 +12,8 @@ import { FUEL_COLORS, FUEL_LABELS } from '../constants/fuels'
 import { getWeekHours, isOpenNow } from '../utils/openingHours'
 import { timeAgo } from '../utils/timeAgo'
 import { useSEO } from '../hooks/useSEO'
+import { openRegister } from '../utils/authModal'
+import { SupportCard } from '../components/SupportLink'
 import './StationDetail.css'
 
 const DAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -40,10 +42,9 @@ export default function StationDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [priceChanges, setPriceChanges] = useState({})
-  const { user, accessToken } = useAuth()
+  const { isAuthenticated, accessToken } = useAuth()
   const brandLogos = useBrandLogos()
   const brandLogo = station?.brand ? brandLogos[station.brand.toUpperCase()] : null
-  const isPro = user?.role === 'pro' || user?.role === 'admin'
   const [alerts, setAlerts] = useState([])
   const [alertForm, setAlertForm] = useState({ fuel_type: '', alert_type: 'below_pence', threshold: '' })
   const [alertMsg, setAlertMsg] = useState(null)
@@ -89,11 +90,11 @@ export default function StationDetail() {
   }, [id, selectedFuel, station, historyRange])
 
   useEffect(() => {
-    if (!isPro || !accessToken || !id) return
+    if (!accessToken || !id) return
     fetch(`/api/v1/alerts/station/${id}`, {
       headers: { Authorization: 'Bearer ' + accessToken }
     }).then(r => r.ok ? r.json() : []).then(setAlerts).catch(() => {})
-  }, [isPro, accessToken, id])
+  }, [accessToken, id])
 
   if (loading) return <div className="detail-loading">Loading station…</div>
   if (!station) return <div className="detail-loading">Station not found</div>
@@ -110,7 +111,7 @@ export default function StationDetail() {
       <div className="detail-inner">
         <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'0'}}>
           <button className="detail-back" onClick={() => navigate(-1)}>← Back</button>
-          {isPro && (
+          {isAuthenticated && (
             <button
               onClick={() => setShowTracker(true)}
               style={{padding:'6px 14px', borderRadius:'8px', border:'1px solid var(--amber)',
@@ -203,8 +204,10 @@ export default function StationDetail() {
           })}
         </div>
 
+        <SupportCard placement="station" />
+
         {/* Price Alerts */}
-        {isPro ? (
+        {isAuthenticated ? (
           <div className="detail-hours-card">
             <h2 className="detail-section-title">🔔 Price Alerts</h2>
 
@@ -318,12 +321,12 @@ export default function StationDetail() {
           <div className="detail-hours-card" style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:'16px'}}>
             <div>
               <h2 className="detail-section-title" style={{marginBottom:'4px'}}>🔔 Price Alerts</h2>
-              <p style={{fontSize:'13px', color:'var(--text3)', margin:0}}>Get notified by email when prices drop or change. A Pro feature.</p>
+              <p style={{fontSize:'13px', color:'var(--text3)', margin:0}}>Get an email when the price here drops or changes. Free with an account.</p>
             </div>
-            <a href="/pro" style={{flexShrink:0, padding:'8px 16px', borderRadius:'8px', background:'var(--amber)',
-              color:'#000', fontWeight:700, fontSize:'13px', textDecoration:'none', whiteSpace:'nowrap'}}>
-              Go Pro →
-            </a>
+            <button onClick={openRegister} style={{flexShrink:0, padding:'8px 16px', borderRadius:'8px', background:'var(--amber)',
+              color:'#000', fontWeight:700, fontSize:'13px', border:'none', cursor:'pointer', whiteSpace:'nowrap'}}>
+              Set an alert →
+            </button>
           </div>
         )}
 

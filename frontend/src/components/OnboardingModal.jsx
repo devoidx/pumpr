@@ -57,9 +57,9 @@ export default function OnboardingModal({ onClose, openTracker, openPlaces, open
         <div style={{background:'var(--surface,#1a1a1a)',border:'1px solid var(--border,#2d2d2d)',borderRadius:'14px',padding:'28px 24px',maxWidth:'480px',width:'100%',maxHeight:'90vh',overflowY:'auto',position:'relative'}}>
           <button onClick={onClose} style={{position:'absolute',top:'14px',right:'16px',background:'none',border:'none',color:'var(--text3)',fontSize:'20px',cursor:'pointer',lineHeight:1}}>×</button>
           <div style={{textAlign:'center',marginBottom:'20px'}}>
-            <div style={{fontSize:'28px',marginBottom:'8px'}}>⚡</div>
-            <h2 style={{color:'var(--amber)',fontSize:'20px',fontWeight:700,margin:'0 0 6px'}}>Welcome to Pumpr Pro</h2>
-            <p style={{color:'var(--text2)',fontSize:'13px',margin:0}}>Here's everything included in your subscription.</p>
+            <div style={{fontSize:'28px',marginBottom:'8px'}}>⛽</div>
+            <h2 style={{color:'var(--amber)',fontSize:'20px',fontWeight:700,margin:'0 0 6px'}}>Welcome to Pumpr</h2>
+            <p style={{color:'var(--text2)',fontSize:'13px',margin:0}}>Here's what your free account adds.</p>
           </div>
           {!usernameSaved && <div style={{background:'var(--bg,#111)',border:'1px solid var(--border,#2d2d2d)',borderRadius:'10px',padding:'14px 16px',marginBottom:'16px'}}>
             <div style={{fontWeight:700,color:'var(--text)',fontSize:'14px',marginBottom:'4px'}}>👤 What's your name?</div>
@@ -95,11 +95,7 @@ export default function OnboardingModal({ onClose, openTracker, openPlaces, open
           <div style={{marginTop:'20px',background:'rgba(245,158,11,0.07)',border:'1px solid rgba(245,158,11,0.2)',borderRadius:'8px',padding:'12px 14px',display:'flex',gap:'10px',alignItems:'center'}}>
             <span style={{fontSize:'18px',flexShrink:0}}>💡</span>
             <div style={{fontSize:'12px',color:'var(--text2)',lineHeight:1.5}}>
-              You can return to this guide any time by clicking your{' '}
-              <span style={{display:'inline-flex',alignItems:'center',gap:'3px',background:'rgba(245,158,11,0.1)',border:'1px solid rgba(245,158,11,0.3)',borderRadius:'12px',padding:'1px 8px',fontSize:'11px',fontWeight:600,color:'var(--amber)'}}>
-                name <span style={{fontSize:'8px',fontWeight:700,background:'var(--amber)',color:'#000',borderRadius:'3px',padding:'1px 3px'}}>PRO</span>
-              </span>{' '}
-              button in the top right, then tap <strong style={{color:'var(--amber)'}}>⚡ Pro features</strong>.
+              You can reopen this guide any time: click your name in the top right, then <strong style={{color:'var(--amber)'}}>✨ What you can do</strong>.
             </div>
           </div>
           <button onClick={onClose} style={{marginTop:'12px',width:'100%',background:'var(--amber)',border:'none',borderRadius:'8px',color:'#000',cursor:'pointer',fontSize:'14px',fontWeight:700,padding:'11px'}}>Got it, let’s go!</button>
