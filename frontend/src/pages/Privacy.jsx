@@ -117,7 +117,8 @@ export default function Privacy() {
           <h2>Data retention</h2>
           <p>
             Account data is retained while your account is active. You can <a href="/delete-account" style={{ color: 'var(--amber)' }}>delete your account</a> at any time,
-            which immediately removes your email address, alerts, fuel fill-up logs, saved places and vehicles. That page also lists what is kept, and for how long.
+            which immediately removes your email address, alerts, fuel fill-up logs, saved places and vehicles from the live service.
+            We also keep a private copy of our database for testing, which is replaced every night, so your data normally goes from there within 24 hours. That page also lists what is kept, and for how long.
           </p>
           <p>
             Price history data is anonymised (not linked to any user) and retained for up to a year.
