@@ -7,13 +7,19 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.api.router import api_router
+from app.core.config import settings
 from app.core.limiter import limiter
+from app.core.log_privacy import install_log_redaction
 from app.db.session import Base, engine
 from app.services.fuel_finder_client import fuel_finder_client
 from app.services.ingestion import ingest_prices, sync_stations
 from app.services.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+# httpx logs full request URLs at INFO, which would put users' coordinates and our API keys in the logs
+logging.getLogger("httpx").setLevel(logging.WARNING)
+if settings.environment == "production":
+    install_log_redaction()
 logger = logging.getLogger(__name__)
 
 app = FastAPI(

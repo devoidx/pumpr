@@ -14,11 +14,17 @@ async def apply_retention_policy() -> None:
     - 0–7 days:   keep all records (30-min granularity)
     - 7–90 days:  keep one record per day per station/fuel (earliest of the day)
     - 90+ days:   delete all
+    Also clears expired driving distance lookups, which hold the coordinates people searched from.
 
     Processes one day at a time with separate committed transactions to avoid
     long-running locks that caused deadlocks when the June 6-10 spike data
     entered the thinning window simultaneously.
     """
+    # The privacy policy says these are kept for up to 48 hours: 24h cache life, cleared once a day.
+    async with AsyncSessionLocal() as session:
+        await session.execute(text("DELETE FROM driving_distance_cache WHERE cached_at < NOW() - INTERVAL '24 hours'"))
+        await session.commit()
+
     now = datetime.utcnow()
     cutoff_thin = now - timedelta(days=7)
     cutoff_delete = now - timedelta(days=365)

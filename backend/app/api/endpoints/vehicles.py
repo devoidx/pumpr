@@ -114,7 +114,7 @@ async def lookup_vehicle(
                         "source": "dvla",
                     }
         except Exception as e:
-            logger.warning(f"DVLA lookup failed for {reg}: {e}")
+            logger.warning(f"DVLA lookup failed: {e}")
 
     # Stub response — replace with real data when DVLA key arrives
     return {

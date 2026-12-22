@@ -1,3 +1,10 @@
+# Without this Docker keeps container logs until the container is replaced
+x-logging: &capped-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16
@@ -22,6 +29,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: pumpr_api
+    logging: *capped-logs
     restart: unless-stopped
     depends_on:
       db:
@@ -75,6 +83,7 @@ services:
         VITE_SHOW_AUTH: ${VITE_SHOW_AUTH:-false}
         VITE_CARTO_API_KEY: ${VITE_CARTO_API_KEY}
     container_name: pumpr_frontend
+    logging: *capped-logs
     restart: unless-stopped
     depends_on:
       - api
