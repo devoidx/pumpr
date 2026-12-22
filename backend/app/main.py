@@ -14,6 +14,8 @@ from app.services.ingestion import ingest_prices, sync_stations
 from app.services.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+# httpx logs full request URLs at INFO, which would put users' coordinates and our API keys in the logs
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
