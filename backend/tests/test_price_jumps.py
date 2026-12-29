@@ -3,8 +3,9 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from app.models.models import PriceRecord
 from app.services import ingestion
-from app.services.ingestion import _is_unconfirmed_jump
+from app.services.ingestion import _is_unconfirmed_jump, _same_update
 
 
 def rows(*prices, flagged=()):
@@ -28,6 +29,11 @@ def test_return_to_a_usual_price_far_from_the_median_is_accepted():
     assert not _is_unconfirmed_jump(199.9, 178.7, rows(146.9, 199.9, flagged=(146.9,)))
 
 
+def test_correction_after_an_unflagged_bad_price_is_accepted():
+    # Supermarket E5 normally sits over 10p below the UK median
+    assert not _is_unconfirmed_jump(152.9, 165.9, rows(138.9, 152.9, 153.9))
+
+
 def test_small_follow_up_change_confirms_the_jump():
     assert not _is_unconfirmed_jump(153.9, 178.7, rows(154.9, 177.9, flagged=(154.9,)))
 
@@ -40,9 +46,28 @@ def test_catching_up_with_the_market_is_accepted():
     assert not _is_unconfirmed_jump(178.9, 178.7, rows(195.9))
 
 
+def test_move_towards_the_market_is_accepted_even_if_still_far_from_it():
+    assert not _is_unconfirmed_jump(189.9, 165.9, rows(199.9))
+    assert not _is_unconfirmed_jump(150.9, 178.7, rows(139.9))
+
+
 def test_no_history_or_median_is_accepted():
     assert not _is_unconfirmed_jump(154.9, 178.7, [])
     assert not _is_unconfirmed_jump(154.9, None, rows(177.9))
+
+
+def test_other_fuels_from_the_same_update_are_held():
+    bad = datetime(2026, 12, 24, 5, 46, 55)
+    records = [
+        PriceRecord(station_id=station, fuel_type=fuel, price_pence=price, source_updated_at=at)
+        for station, fuel, price, at in [
+            ("dronfield", "B7", 140.9, bad),
+            ("dronfield", "E10", 134.9, bad),
+            ("dronfield", "E5", 156.9, datetime(2026, 12, 23, 6, 0)),
+            ("elsewhere", "E10", 144.9, bad),
+        ]
+    ]
+    assert _same_update(records, {("dronfield", "B7")}) == {("dronfield", "B7"), ("dronfield", "E10")}
 
 
 @pytest.fixture

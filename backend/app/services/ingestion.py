@@ -309,6 +309,9 @@ def _is_valid_price(fuel_type: str, price: float, medians: dict[str, float]) -> 
 # cut-off was tested against price history.
 JUMP_FUELS = {"E10", "E5", "B7"}
 JUMP_MIN_PENCE = 10.0
+# A price near any of the station's last few trusted prices is accepted, so a
+# correction isn't held even if the bad price before it got through unflagged
+RECENT_PRICES = 5
 
 
 def _is_unconfirmed_jump(
@@ -318,7 +321,7 @@ def _is_unconfirmed_jump(
 
     history is this station/fuel's stored (price, flagged) rows, newest first.
     The price stops being held once it changes again by a normal amount, returns
-    to the last trusted price, or the market moves to meet it.
+    to a recent trusted price, or the market moves to meet it.
     """
     if median is None or abs(price - median) < JUMP_MIN_PENCE:
         return False
@@ -329,8 +332,12 @@ def _is_unconfirmed_jump(
     earlier = history[start:]
     if not earlier:
         return False
-    refs = [earlier[0][0]]
-    refs += [p for p, flagged in earlier if not flagged][:1]
+    previous = earlier[0][0]
+    # Moving towards the median is normal, e.g. a dear station cutting its price
+    if median < price < previous or previous < price < median:
+        return False
+    refs = [previous]
+    refs += [p for p, flagged in earlier if not flagged][:RECENT_PRICES]
     return all(abs(price - ref) >= JUMP_MIN_PENCE for ref in refs)
 
 
@@ -367,9 +374,28 @@ async def _find_unconfirmed_jumps(session, records: list[PriceRecord]) -> set[tu
         history.setdefault((row.station_id, row.fuel_type), []).append(
             (float(row.price_pence), bool(row.price_flagged))
         )
-    return {
+    jumps = {
         key for key, price in candidates.items()
         if _is_unconfirmed_jump(price, medians[key[1]], history.get(key, []))
+    }
+    return jumps | _same_update(records, jumps)
+
+
+def _same_update(records: list[PriceRecord], jumps: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Other petrol/diesel prices a station sent at the same moment as a held one.
+
+    A bad update usually gets every fuel wrong, but petrol is often off by less
+    than the cut-off.
+    """
+    updates = {
+        (r.station_id, r.source_updated_at)
+        for r in records
+        if (r.station_id, r.fuel_type) in jumps and r.source_updated_at
+    }
+    return {
+        (r.station_id, r.fuel_type)
+        for r in records
+        if r.fuel_type in JUMP_FUELS and (r.station_id, r.source_updated_at) in updates
     }
 
 
