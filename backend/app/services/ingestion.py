@@ -399,6 +399,24 @@ def _same_update(records: list[PriceRecord], jumps: set[tuple[str, str]]) -> set
     }
 
 
+def _drop_repeats(records: list[PriceRecord]) -> list[PriceRecord]:
+    """Keep one record per station and fuel, preferring the newest source timestamp.
+
+    A fetch can return a station twice, and one repeat makes the whole
+    latest_prices upsert fail.
+    """
+    best: dict[tuple[str, str], PriceRecord] = {}
+    for r in records:
+        key = (r.station_id, r.fuel_type)
+        kept = best.get(key)
+        if kept is None or (r.source_updated_at or datetime.min) >= (kept.source_updated_at or datetime.min):
+            best[key] = r
+    repeats = len(records) - len(best)
+    if repeats:
+        logger.warning(f"Dropped {repeats} repeated price records")
+    return list(best.values())
+
+
 # Track last successful price poll for incremental fetching
 _last_price_poll_at: datetime | None = None
 _last_successful_poll_at: datetime | None = None
@@ -504,6 +522,8 @@ async def ingest_prices() -> int:
                 )
             )
 
+    records = _drop_repeats(records)
+
     async with AsyncSessionLocal() as session:
         # Filter out records for stations not in DB to avoid FK violations
         if records:
@@ -566,9 +586,9 @@ async def ingest_prices() -> int:
                     {"flagged": r.price_flagged, "sid": r.station_id, "fuel": r.fuel_type, "price": r.price_pence},
                 )
         session.add_all(history)
-        await session.commit()
 
-        # Upsert into latest_prices for fast stats/query access
+        # Upsert into latest_prices for fast stats/query access. Same transaction
+        # as the history rows, so station pages and rankings can't disagree.
         if records:
             await session.execute(text("""
                 INSERT INTO latest_prices (station_id, fuel_type, price_pence, recorded_at, source_updated_at, price_flagged)
@@ -588,7 +608,7 @@ async def ingest_prices() -> int:
                 "source_updated_ats": [r.source_updated_at for r in records],
                 "flagged": [r.price_flagged for r in records],
             })
-            await session.commit()
+        await session.commit()
 
     flagged_count = sum(1 for r in records if r.price_flagged)
     logger.info(f"Ingested {len(records)} price records ({flagged_count} flagged)")
