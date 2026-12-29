@@ -5,7 +5,7 @@ import pytest
 
 from app.models.models import PriceRecord
 from app.services import ingestion
-from app.services.ingestion import _is_unconfirmed_jump, _same_update
+from app.services.ingestion import _drop_repeats, _is_unconfirmed_jump, _same_update
 
 
 def rows(*prices, flagged=()):
@@ -68,6 +68,17 @@ def test_other_fuels_from_the_same_update_are_held():
         ]
     ]
     assert _same_update(records, {("dronfield", "B7")}) == {("dronfield", "B7"), ("dronfield", "E10")}
+
+
+def test_station_returned_twice_keeps_the_newest_price():
+    old, new = datetime(2026, 12, 24, 5, 57), datetime(2026, 12, 24, 7, 48)
+
+    def record(price, at, station="colton"):
+        return PriceRecord(station_id=station, fuel_type="B7", price_pence=price, source_updated_at=at)
+
+    for order in ([record(177.9, new), record(154.9, old)], [record(154.9, old), record(177.9, new)]):
+        assert [r.price_pence for r in _drop_repeats(order)] == [177.9]
+    assert len(_drop_repeats([record(177.9, new), record(176.9, None, "tamworth")])) == 2
 
 
 @pytest.fixture
