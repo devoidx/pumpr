@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     fuel_finder_token_url: str = "https://www.fuel-finder.service.gov.uk/api/v1/oauth/generate_access_token"
     fuel_finder_api_url: str = "https://www.fuel-finder.service.gov.uk"
     poll_interval_minutes: int = 30
+    incremental_overlap_minutes: int = 60
+    full_fetch_interval_hours: int = 3
     secret_key: str
     environment: str = "production"
     ocm_api_key: str = ""

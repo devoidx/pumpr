@@ -203,7 +203,7 @@ All times Europe/London. Full list as of July 2026:
 
 | Schedule | Job | Notes |
 |---|---|---|
-| Every 30 min | `poll_prices` | Incremental fetch from Fuel Finder API |
+| Every 30 min | `poll_prices` | Incremental fetch from Fuel Finder API, looking back 60 min past the last poll; full fetch every 3 h |
 | ~60s after poll | `warm_city_cache_job` | Warms UK city cache + regenerates UK SEO snapshots |
 | Daily 02:00 | sitemap generation | |
 | Daily 03:00 | retention policy | Trims `price_history` to 7 days full / 90 days daily |
