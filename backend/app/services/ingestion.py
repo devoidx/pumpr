@@ -1,10 +1,11 @@
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 
+from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.models.models import PriceRecord, Station
 from app.services.fuel_finder_client import fuel_finder_client
@@ -303,16 +304,86 @@ def _is_valid_price(fuel_type: str, price: float, medians: dict[str, float]) -> 
     return True
 
 
+# A price is held as unconfirmed when it is JUMP_MIN_PENCE or more away from both
+# the station's previous price and the UK median. Only for fuels where the
+# cut-off was tested against price history.
+JUMP_FUELS = {"E10", "E5", "B7"}
+JUMP_MIN_PENCE = 10.0
+
+
+def _is_unconfirmed_jump(
+    price: float, median: float | None, history: list[tuple[float, bool]]
+) -> bool:
+    """True if a price jumped away from the market and nothing backs it up yet.
+
+    history is this station/fuel's stored (price, flagged) rows, newest first.
+    The price stops being held once it changes again by a normal amount, returns
+    to the last trusted price, or the market moves to meet it.
+    """
+    if median is None or abs(price - median) < JUMP_MIN_PENCE:
+        return False
+    # Skip rows for the current price so that re-fetching it gives the same answer
+    start = 0
+    while start < len(history) and round(history[start][0], 2) == round(price, 2):
+        start += 1
+    earlier = history[start:]
+    if not earlier:
+        return False
+    refs = [earlier[0][0]]
+    refs += [p for p, flagged in earlier if not flagged][:1]
+    return all(abs(price - ref) >= JUMP_MIN_PENCE for ref in refs)
+
+
+async def _find_unconfirmed_jumps(session, records: list[PriceRecord]) -> set[tuple[str, str]]:
+    """Return the (station_id, fuel_type) keys whose new price should be held."""
+    result = await session.execute(text("""
+        SELECT fuel_type, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_pence) AS median
+        FROM latest_prices
+        WHERE price_flagged = FALSE AND source_updated_at > NOW() - INTERVAL '14 days'
+        GROUP BY fuel_type
+    """))
+    medians = {row.fuel_type: float(row.median) for row in result}
+    candidates = {
+        (r.station_id, r.fuel_type): r.price_pence
+        for r in records
+        if r.fuel_type in JUMP_FUELS
+        and r.fuel_type in medians
+        and abs(r.price_pence - medians[r.fuel_type]) >= JUMP_MIN_PENCE
+    }
+    if not candidates:
+        return set()
+    result = await session.execute(
+        text("""
+            SELECT station_id, fuel_type, price_pence, price_flagged
+            FROM price_history
+            WHERE station_id = ANY(:ids) AND fuel_type = ANY(:fuels)
+              AND recorded_at > NOW() - INTERVAL '90 days'
+            ORDER BY recorded_at DESC, id DESC
+        """),
+        {"ids": list({sid for sid, _ in candidates}), "fuels": sorted(JUMP_FUELS)},
+    )
+    history: dict[tuple[str, str], list[tuple[float, bool]]] = {}
+    for row in result:
+        history.setdefault((row.station_id, row.fuel_type), []).append(
+            (float(row.price_pence), bool(row.price_flagged))
+        )
+    return {
+        key for key, price in candidates.items()
+        if _is_unconfirmed_jump(price, medians[key[1]], history.get(key, []))
+    }
+
+
 # Track last successful price poll for incremental fetching
 _last_price_poll_at: datetime | None = None
 _last_successful_poll_at: datetime | None = None
+_last_full_fetch_at: datetime | None = None
 
 def get_last_successful_poll_at() -> datetime | None:
     return _last_successful_poll_at
 
 async def ingest_prices() -> int:
     """Fetch current prices from API and write to price_history. Returns count."""
-    global _last_price_poll_at, _last_successful_poll_at
+    global _last_price_poll_at, _last_successful_poll_at, _last_full_fetch_at
 
     # Use incremental fetch if we have a recent last poll (within 2 hours)
     # Fall back to full fetch on first run or after a long gap
@@ -322,13 +393,33 @@ async def ingest_prices() -> int:
         and (now_utc - _last_price_poll_at).total_seconds() < 7200
     )
 
+    # Safety net for anything the incremental fetch misses despite its overlap
+    full_fetch_due = (
+        _last_full_fetch_at is None
+        or (now_utc - _last_full_fetch_at).total_seconds()
+        >= settings.full_fetch_interval_hours * 3600
+    )
+
+    prices: list[dict] = []
+    if full_fetch_due or not use_incremental:
+        logger.info("Using full price fetch")
+        try:
+            prices = await fuel_finder_client.get_prices()
+        except Exception as e:
+            if not use_incremental:
+                raise
+            logger.warning(f"Full price fetch failed, using incremental instead: {type(e).__name__}: {e}")
+        else:
+            use_incremental = False
+
     if use_incremental:
         assert _last_price_poll_at is not None
-        logger.info(f"Using incremental price fetch since {_last_price_poll_at}")
-        prices = await fuel_finder_client.get_prices_incremental(_last_price_poll_at)
-    else:
-        logger.info("Using full price fetch")
-        prices = await fuel_finder_client.get_prices()
+        # Prices reach the feed a few minutes after their own timestamp, so one
+        # stamped just before a poll can appear just after it. Starting from the
+        # last poll skips those for good; look back further instead.
+        since = _last_price_poll_at - timedelta(minutes=settings.incremental_overlap_minutes)
+        logger.info(f"Using incremental price fetch since {since}")
+        prices = await fuel_finder_client.get_prices_incremental(since)
 
     if not prices:
         if use_incremental:
@@ -400,21 +491,28 @@ async def ingest_prices() -> int:
             if unknown:
                 logger.warning(f"Filtered {unknown} price records for unknown stations")
                 records = [r for r in records if r.station_id in known_ids]
+        held = await _find_unconfirmed_jumps(session, records) if records else set()
+        for r in records:
+            if (r.station_id, r.fuel_type) in held:
+                logger.warning(f"Held unconfirmed price jump {r.price_pence}p for {r.fuel_type} at {r.station_id}")
+                r.price_flagged = True
         # Only write history where the price changed. Full fetches (restart,
         # >2h gap) otherwise duplicate every station/fuel into price_history.
         history: list[PriceRecord] = records
         if records:
             cur = await session.execute(
                 text(
-                    "SELECT station_id, fuel_type, price_pence FROM latest_prices "
+                    "SELECT station_id, fuel_type, price_pence, price_flagged FROM latest_prices "
                     "WHERE station_id = ANY(:ids)"
                 ),
                 {"ids": list({r.station_id for r in records})},
             )
-            current = {
-                (row.station_id, row.fuel_type): round(float(row.price_pence), 2)
-                for row in cur
-            }
+            current = {}
+            was_flagged = {}
+            for row in cur:
+                key = (row.station_id, row.fuel_type)
+                current[key] = round(float(row.price_pence), 2)
+                was_flagged[key] = bool(row.price_flagged)
             history = [
                 r for r in records
                 if current.get((r.station_id, r.fuel_type)) != round(r.price_pence, 2)
@@ -422,6 +520,25 @@ async def ingest_prices() -> int:
             skipped = len(records) - len(history)
             if skipped:
                 logger.info(f"price_history: skipped {skipped} unchanged prices")
+            # Alerts, blog posts and station pages read price_history, so when an
+            # unchanged price is newly held or released, update its stored row too.
+            for r in records:
+                key = (r.station_id, r.fuel_type)
+                if current.get(key) != round(r.price_pence, 2) or was_flagged[key] == r.price_flagged:
+                    continue
+                if r.price_flagged and key not in held:
+                    continue  # flagged for age only: history keeps its flag as before
+                await session.execute(
+                    text("""
+                        UPDATE price_history SET price_flagged = :flagged
+                        WHERE id = (
+                            SELECT id FROM price_history
+                            WHERE station_id = :sid AND fuel_type = :fuel
+                            ORDER BY recorded_at DESC, id DESC LIMIT 1
+                        ) AND ROUND(CAST(price_pence AS numeric), 2) = ROUND(CAST(:price AS numeric), 2)
+                    """),
+                    {"flagged": r.price_flagged, "sid": r.station_id, "fuel": r.fuel_type, "price": r.price_pence},
+                )
         session.add_all(history)
         await session.commit()
 
@@ -451,6 +568,8 @@ async def ingest_prices() -> int:
     logger.info(f"Ingested {len(records)} price records ({flagged_count} flagged)")
     _last_price_poll_at = now_utc
     _last_successful_poll_at = now_utc
+    if not use_incremental:
+        _last_full_fetch_at = now_utc
     return len(records)
 
 def _parse_dt(value: str | None) -> datetime | None:
