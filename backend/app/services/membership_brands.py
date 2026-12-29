@@ -6,6 +6,9 @@ misses variants. We match by substring instead: a station is
 membership-required if its brand text contains a brands.name value
 flagged membership_required = TRUE.
 
+Flag the shortest text that every variant shares: 'COSTCO', because
+"COSTCO GLOUCESTER" does not contain 'COSTCO WHOLESALE'.
+
 To add another membership-required brand: flag it in the brands table.
     UPDATE brands SET membership_required = TRUE WHERE name = 'SOME BRAND';
 No code changes needed — this module picks it up automatically.
