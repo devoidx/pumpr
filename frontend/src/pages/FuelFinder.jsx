@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
 import './About.css'
 import { useSEO } from '../hooks/useSEO'
-
-const GOV_URL = 'https://www.gov.uk/guidance/access-the-latest-fuel-prices-and-forecourt-data-via-api-or-email'
+import { UK_FUEL_SOURCE } from '../constants/sources'
 
 export default function FuelFinder() {
   useSEO({
@@ -26,7 +25,7 @@ export default function FuelFinder() {
             Motor Fuel Price (Open Data) Regulations 2025, fuel retailers report their pump prices
             to the government, which publishes them as open data. Developers and apps can then
             use that data to show drivers where fuel is cheapest. The official guidance is on{' '}
-            <a href={GOV_URL} target="_blank" rel="noopener noreferrer">GOV.UK</a>.
+            <a href={UK_FUEL_SOURCE.url} target="_blank" rel="noopener noreferrer">GOV.UK</a>.
           </p>
         </div>
 

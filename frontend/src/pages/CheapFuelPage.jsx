@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSEO } from '../hooks/useSEO'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useBrandLogos } from '../contexts/BrandsContext'
+import FuelDataSource from '../components/DataSource'
 import { timeAgo } from '../utils/timeAgo'
 
 const FUEL_LABELS = { E10: 'Petrol (E10)', B7: 'Diesel (B7)', E5: 'Premium (E5)' }
@@ -71,6 +72,7 @@ export default function CheapFuelPage() {
             }</>
           )}
         </p>
+        <FuelDataSource />
       </div>
 
       {/* Fuel selector */}

@@ -18,6 +18,7 @@ import FuelTrackerModal from '../components/FuelTrackerModal'
 import { useBrandLogos, BRAND_ALIASES } from '../contexts/BrandsContext'
 import ShareButton from '../components/ShareButton'
 import { useSEO } from '../hooks/useSEO'
+import FuelDataSource from '../components/DataSource'
 import './Home.css'
 
 export default function Home() {
@@ -374,6 +375,7 @@ export default function Home() {
           </div>
         </div>
 
+        {mode === 'fuel' && <FuelDataSource compact />}
         {mode === 'fuel' && priceRange.min > 0 && (() => {
           return (
             <div className="price-range-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>

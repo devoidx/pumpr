@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import './MyVehiclesPage.css'
 import { useSEO } from '../hooks/useSEO'
+import { SourceLink } from '../components/DataSource'
+import { DVLA_SOURCE } from '../constants/sources'
 import { openRegister } from '../utils/authModal'
 
 const FUEL_LABELS = {
@@ -160,7 +162,7 @@ function VehicleForm({ initial, onSave, onCancel, accessToken }) {
         <>
           {lookupSource === 'dvla' && (
             <div className="mv-hint mv-dvla-note">
-              ℹ️ Make, year, colour and fuel type were pulled from DVLA. Model is not available from DVLA — please enter it manually. Economy figures are estimates based on fuel type — update them for accurate savings calculations.
+              ℹ️ Make, year, colour and fuel type were pulled from <SourceLink source={DVLA_SOURCE} />. Pumpr is not a government app. Model is not available from DVLA — please enter it manually. Economy figures are estimates based on fuel type — update them for accurate savings calculations.
             </div>
           )}
           <div className="mv-form-grid">

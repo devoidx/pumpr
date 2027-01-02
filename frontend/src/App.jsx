@@ -31,6 +31,7 @@ import EuropeMapPage from './pages/EuropeMapPage'
 import IntelligencePage from './pages/IntelligencePage'
 import DeleteAccountPage from './pages/DeleteAccountPage'
 import SupportLink from './components/SupportLink'
+import FuelDataSource from './components/DataSource'
 
 export default function App() {
   const navigate = useNavigate()
@@ -104,6 +105,7 @@ export default function App() {
             <div style={{color:'var(--text3)'}}>
               © {new Date().getFullYear()} Pumpr · <a href="/about" style={{color:'var(--text3)'}}>About</a> · <a href="/fuel-finder" style={{color:'var(--text3)'}}>Fuel Finder</a> · <a href="/privacy" style={{color:'var(--text3)'}}>Privacy</a> · <a href="/blog" style={{color:'var(--text3)'}}>Insights</a> · <a href="/feedback" style={{color:'var(--text3)'}}>Feedback</a> <SupportLink placement="footer" className="support-footer-link" />
             </div>
+            {!currentPath.includes('/europe') && <FuelDataSource compact className="footer-source" />}
           </div>
         </footer>}
     </div>
