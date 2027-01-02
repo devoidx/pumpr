@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import 'flag-icons/css/flag-icons.min.css'
 import { useSEO } from '../hooks/useSEO'
+import { EUDataSource } from '../components/DataSource'
 
 const FRANCE_CITIES = [
   { slug: 'calais',           name: 'Calais' },
@@ -251,6 +252,7 @@ export default function EuropePage() {
       <p style={{ color: 'var(--text3)', fontSize: '12px', fontFamily: 'var(--font-mono)' }}>
         Prices sourced from official government open data. Updated daily. GBP conversion uses ECB daily reference rate.
       </p>
+      <EUDataSource />
     </div>
   )
 }

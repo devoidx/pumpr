@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PumpIcon from './icons/PumpIcon'
 import BoltIcon from './icons/BoltIcon'
+import FuelDataSource from './DataSource'
 import './LocationPrompt.css'
 
 export default function LocationPrompt({ onLocation }) {
@@ -100,6 +101,7 @@ export default function LocationPrompt({ onLocation }) {
 
         {error && <p className="lp-error">{error}</p>}
         <p className="lp-privacy">Your location is never stored or shared</p>
+        <FuelDataSource className="lp-source" />
       </div>
     </div>
   )

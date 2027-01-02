@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
+import { EUDataSource } from '../components/DataSource'
 
 const FUEL_LABELS = { Diesel: 'Diesel', E5: 'Petrol (E5)', E10: 'Petrol (E10)' }
 const FUEL_COLORS = { Diesel: '#3498db', E5: '#9b59b6', E10: '#2ecc71' }
@@ -189,6 +190,8 @@ export default function EUCheapFuelPage() {
           ))}
         </div>
       )}
+
+      <EUDataSource country={country} />
 
       {/* Data freshness note */}
       <p style={{ color: 'var(--text3)', fontSize: '11px', fontFamily: 'var(--font-mono)', marginBottom: '24px' }}>

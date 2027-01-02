@@ -4,11 +4,10 @@ import { VERSION, BUILD_HASH } from '../version'
 import PumpIcon from '../components/icons/PumpIcon'
 import BoltIcon from '../components/icons/BoltIcon'
 import { useSEO } from '../hooks/useSEO'
+import { EUDataSource, NotGovernment } from '../components/DataSource'
+import { DVLA_SOURCE, UK_FUEL_SOURCE } from '../constants/sources'
 import SupportLink from '../components/SupportLink'
 import { canShowSupport } from '../utils/support'
-
-
-const GOV_URL = 'https://www.gov.uk/guidance/access-the-latest-fuel-prices-and-forecourt-data-via-api-or-email'
 
 export default function About() {
   const [stationCount, setStationCount] = useState(null)
@@ -39,12 +38,13 @@ export default function About() {
             covering {stationCount ? stationCount.toLocaleString() : '7,900'} petrol stations across England, Scotland, Wales and Northern Ireland.
             EV charging data is powered by Open Charge Map.
           </p>
+          <p className="about-body"><strong><NotGovernment /></strong></p>
         </div>
 
         <div className="about-section">
           <h2 className="about-section-title">Data Sources</h2>
           <div className="about-sources">
-            <a href={GOV_URL} target="_blank" rel="noopener noreferrer" className="about-source-card">
+            <a href={UK_FUEL_SOURCE.url} target="_blank" rel="noopener noreferrer" className="about-source-card">
               <div className="about-source-icon">🏛️</div>
               <div>
                 <div className="about-source-name">GOV.UK Fuel Finder</div>
@@ -80,7 +80,7 @@ export default function About() {
                 </div>
               </div>
             </a>
-            <a href="https://developer-portal.driver-vehicle-licensing.api.gov.uk" target="_blank" rel="noopener noreferrer" className="about-source-card">
+            <a href={DVLA_SOURCE.url} target="_blank" rel="noopener noreferrer" className="about-source-card">
               <div className="about-source-icon">🚗</div>
               <div>
                 <div className="about-source-name">DVLA Vehicle Enquiry Service</div>
@@ -90,6 +90,7 @@ export default function About() {
               </div>
             </a>
           </div>
+          <div style={{ marginTop: '16px' }}><EUDataSource /></div>
         </div>
 
         {canShowSupport() && <div className="about-section">

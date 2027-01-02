@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
+import { EUDataSource } from '../components/DataSource'
 import { getEUNearby, getChargers } from '../api/client'
 import EUMap from '../components/EUMap'
 
@@ -220,6 +221,8 @@ export default function EuropeMapPage() {
           </span>
         )}
       </div>
+
+      <div className="eu-map-source"><EUDataSource country={country} /></div>
 
       {/* Map */}
       <div style={{ flex: 1, position: 'relative' }}>

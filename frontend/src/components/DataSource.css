@@ -1,0 +1,23 @@
+.data-source {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text2);
+}
+
+.source-link {
+  color: var(--amber);
+  text-decoration: underline;
+}
+
+.data-source-compact {
+  padding: 5px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.lp-source { margin-top: 16px; }
+.detail-source { margin: -8px 0 20px; }
+.eu-map-source { padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.footer-source { padding: 4px 0 0; border-bottom: none; }

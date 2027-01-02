@@ -14,6 +14,7 @@ import { timeAgo } from '../utils/timeAgo'
 import { useSEO } from '../hooks/useSEO'
 import { openRegister } from '../utils/authModal'
 import { SupportCard } from '../components/SupportLink'
+import FuelDataSource from '../components/DataSource'
 import './StationDetail.css'
 
 const DAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -203,6 +204,8 @@ export default function StationDetail() {
             )
           })}
         </div>
+
+        <FuelDataSource className="detail-source" />
 
         <SupportCard placement="station" />
 
